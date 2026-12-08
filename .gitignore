@@ -1,0 +1,57 @@
+# Ambientes virtuais e caches Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Certificados digitais e chaves privadas (NUNCA versionar)
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+*.cer
+*.jks
+
+# Senhas e variáveis locais
+.env
+.env.*
+secrets.*
+
+# Bancos de dados SQLite e backups (NUNCA versionar)
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.bak
+dados/
+backups/
+
+# XMLs fiscais reais e PDFs de teste locais (NUNCA versionar)
+*.xml
+!tests/fixtures/*.xml
+!tests/fixtures/**/*.xml
+Docs/exemplos/*modelo*
+danfse_teste_*.pdf
+
+# Logs e arquivos temporários
+*.log
+logs/
+tmp/
+*.tmp
+
+# Empacotamento PyInstaller
+dist/
+build/telesys_nfse/
+*.egg-info/
+
+# IDEs / Sistema
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
