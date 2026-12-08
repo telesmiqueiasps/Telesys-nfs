@@ -1,0 +1,41 @@
+/* Paleta e tokens oficiais — Telesys NFSe (baseado em Docs/telesys_redesign.html) */
+
+:root {
+  --fundo: #eceff1;
+  --folha: #ffffff;
+  --tinta: #13222e;
+  --suave: #5a6975;
+  --linha: #d8dfe3;
+  --marca: #0066db;
+  --marca-hover: #0052b3;
+  --sobre: #ffffff;
+  --sinal: #009dff;
+  --cabecalho: #0a1a2f;
+  --ok: #1d7a4c;
+  --ok-fundo: #e6f4ec;
+  --alerta: #9a5b00;
+  --alerta-fundo: #fef5e1;
+  --erro: #c62828;
+  --erro-fundo: #fdecea;
+  --info-fundo: #e6f1fc;
+}
+
+:root[data-tema="escuro"] {
+  --fundo: #152028;
+  --folha: #1c2a34;
+  --tinta: #e8eef1;
+  --suave: #9aabb6;
+  --linha: #304350;
+  --marca: #3ea6ff;
+  --marca-hover: #65b8ff;
+  --sobre: #06172b;
+  --sinal: #3ea6ff;
+  --cabecalho: #0a1a2f;
+  --ok: #6fd19c;
+  --ok-fundo: rgba(111, 209, 156, 0.14);
+  --alerta: #f5b74f;
+  --alerta-fundo: rgba(245, 183, 79, 0.14);
+  --erro: #f87171;
+  --erro-fundo: rgba(248, 113, 113, 0.14);
+  --info-fundo: rgba(62, 166, 255, 0.14);
+}

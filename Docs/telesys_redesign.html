@@ -1,0 +1,46 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Telesys NFSe</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{--fundo:#eceff1;--folha:#fff;--tinta:#13222e;--suave:#5a6975;--linha:#d8dfe3;--marca:#0066db;--sobre:#fff;--sinal:#009dff;--cabecalho:#0a1a2f;--ok:#1d7a4c}
+:root[data-tema=escuro]{--fundo:#152028;--folha:#1c2a34;--tinta:#e8eef1;--suave:#9aabb6;--linha:#304350;--marca:#3ea6ff;--sobre:#06172b;--ok:#6fd19c}
+*{box-sizing:border-box;margin:0}body{background:var(--fundo);color:var(--tinta);font:14px/1.45 Archivo,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}:focus-visible{outline:2px solid var(--sinal);outline-offset:2px}
+header{display:flex;align-items:center;gap:36px;padding:0 32px;height:60px;background:var(--cabecalho);color:#fff}
+.logo{display:flex;align-items:center;gap:10px;font-stretch:118%;font-weight:750;font-size:16px}.logo img{height:40px}
+nav{display:flex;height:100%;gap:4px}nav a{display:flex;align-items:center;padding:0 14px;color:#a9bbd0;border-bottom:3px solid transparent;border-top:3px solid transparent}
+nav a.on{color:#fff;border-bottom-color:var(--sinal);font-weight:650}
+.dir{margin-left:auto;display:flex;gap:18px;align-items:center;color:#a9bbd0}.dir b{color:#6fd19c;font-weight:600}
+main{max-width:1360px;margin:0 auto;padding:28px 32px 48px}
+.topo{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:end}
+h1{font-stretch:122%;font-size:44px;line-height:1.05;font-weight:760;letter-spacing:-.015em}
+.resumo{color:var(--suave);margin-top:8px;font-size:15px}.resumo b{color:var(--tinta)}
+.baixar{background:var(--marca);color:var(--sobre);padding:15px 24px;border-radius:8px;font-weight:700;font-size:15px}
+.regua{display:grid;grid-template-columns:auto repeat(12,1fr);align-items:end;margin:26px 0 22px;border-bottom:2px solid var(--tinta)}
+.ano{align-self:end;padding:0 20px 6px 0;font-weight:700}
+.mes{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:66px;padding:0 5px}
+.mes i{background:var(--linha);display:block}.mes span{padding:5px 0;color:var(--suave)}.mes:hover i{background:var(--suave)}
+.mes.on i{background:var(--sinal)}.mes.on span{background:var(--tinta);color:var(--folha);font-weight:700}
+.folha{background:var(--folha);border:1px solid var(--linha);border-radius:10px;overflow-x:auto}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;padding:14px 16px;align-items:center}
+.filtros input[type=search]{flex:1;min-width:220px}.filtros input,.filtros select{background:var(--fundo);border:1px solid transparent;border-radius:6px;padding:9px 12px}
+.link{color:var(--marca);font-weight:650;padding:6px}
+table{width:100%;border-collapse:collapse;min-width:900px}th{text-align:left;font-weight:600;color:var(--suave);font-size:13px;border-block:1px solid var(--linha)}
+th,td{padding:11px 12px}td{border-bottom:1px solid var(--linha)}tr:last-child td{border:0}tbody tr:hover{background:var(--fundo)}
+.r{text-align:right}td b{display:block;font-weight:650}small{color:var(--suave);font-size:12.5px}.v{font-weight:750;font-size:15px}
+.a{white-space:nowrap;text-align:right}.a button{color:var(--marca);font-weight:650;padding:4px 8px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--marca)}
+@media(max-width:800px){header{gap:12px;padding:0 16px;overflow-x:auto}.dir,.logo span{display:none}.logo img{height:28px}main{padding:20px 16px}.topo{grid-template-columns:1fr}h1{font-size:32px}.ano{display:none}.regua{grid-template-columns:repeat(12,1fr)}.mes{padding:0 1px}.mes span{font-size:11px;text-align:center}}
+</style></head><body>
+<header><div class="logo"><img src="../icons/logo.png" alt="Telesys" onerror="this.remove()"><span>NFSe</span></div>
+<nav><a>Painel</a><a class="on" aria-current="page">Notas</a><a>Sincronização</a><a>Configurações</a></nav>
+<div class="dir"><span><b>Produção</b></span><button id="tema">Mudar tema</button></div></header>
+<main>
+<div class="topo"><div><h1>Novembro de 2026</h1><p class="resumo"><b>58 notas recebidas</b>, R$ 262.219,60 em serviços. ISS de R$ 3.404,69, retenções de R$ 382,44 e líquido de <b>R$ 261.837,16</b>.</p></div>
+<button class="baixar">Baixar as 58 notas em um PDF</button></div>
+<div class="regua"><div class="ano">2026</div><button class="mes" aria-pressed="false"><i style="height:20px"></i><span>Jan</span></button><button class="mes" aria-pressed="false"><i style="height:18px"></i><span>Fev</span></button><button class="mes" aria-pressed="false"><i style="height:26px"></i><span>Mar</span></button><button class="mes" aria-pressed="false"><i style="height:24px"></i><span>Abr</span></button><button class="mes" aria-pressed="false"><i style="height:22px"></i><span>Mai</span></button><button class="mes" aria-pressed="false"><i style="height:30px"></i><span>Jun</span></button><button class="mes" aria-pressed="false"><i style="height:28px"></i><span>Jul</span></button><button class="mes" aria-pressed="false"><i style="height:33px"></i><span>Ago</span></button><button class="mes" aria-pressed="false"><i style="height:24px"></i><span>Set</span></button><button class="mes" aria-pressed="false"><i style="height:36px"></i><span>Out</span></button><button class="mes on" aria-pressed="true"><i style="height:32px"></i><span>Nov</span></button><button class="mes" aria-pressed="false"><i style="height:7px"></i><span>Dez</span></button></div>
+<section class="folha"><div class="filtros"><select aria-label="Tipo"><option>Recebidas</option><option>Emitidas</option><option>Todas</option></select>
+<input type="search" placeholder="Buscar por prestador, CNPJ, número ou chave" aria-label="Buscar"><select aria-label="Situação"><option>Ativas</option><option>Canceladas</option><option>Todas as situações</option></select><button class="link">Mais filtros</button></div>
+<table><thead><tr><th><input type="checkbox" aria-label="Selecionar todas"></th><th>Data</th><th class="r">Número</th><th>Prestador</th><th>Município</th><th class="r">ISS (R$)</th><th class="r">Retido (R$)</th><th class="r">Líquido (R$)</th><th></th></tr></thead><tbody><tr><td><input type="checkbox" aria-label="Selecionar nota 1449"></td><td>30/11</td><td class="r">1449</td><td><b>Oficina Modelo Diesel Ltda</b><small>11.111.111/0001-11</small></td><td>Campina Grande/PB</td><td class="r">650,00</td><td class="r">0,00</td><td class="r v">13.000,00</td><td class="a"><button>Ver</button><button>PDF</button></td></tr><tr><td><input type="checkbox" aria-label="Selecionar nota 9"></td><td>30/11</td><td class="r">9</td><td><b>João Exemplo da Silva</b><small>22.222.222/0001-22</small></td><td>Sousa/PB</td><td class="r">0,00</td><td class="r">0,00</td><td class="r v">1.695,00</td><td class="a"><button>Ver</button><button>PDF</button></td></tr><tr><td><input type="checkbox" aria-label="Selecionar nota 30"></td><td>30/11</td><td class="r">30</td><td><b>Maria Exemplo de Souza</b><small>33.333.333/0001-33</small></td><td>Sousa/PB</td><td class="r">0,00</td><td class="r">0,00</td><td class="r v">12.000,00</td><td class="a"><button>Ver</button><button>PDF</button></td></tr><tr><td><input type="checkbox" aria-label="Selecionar nota 40"></td><td>28/11</td><td class="r">40</td><td><b>Pneus Fictícios Ltda</b><small>44.444.444/0001-44</small></td><td>Sousa/PB</td><td class="r">0,00</td><td class="r">0,00</td><td class="r v">10.000,00</td><td class="a"><button>Ver</button><button>PDF</button></td></tr><tr><td><input type="checkbox" aria-label="Selecionar nota 221"></td><td>28/11</td><td class="r">221</td><td><b>Montagens Exemplo Serviços Ltda</b><small>55.555.555/0001-55</small></td><td>Campina Grande/PB</td><td class="r">0,00</td><td class="r">0,00</td><td class="r v">290,00</td><td class="a"><button>Ver</button><button>PDF</button></td></tr><tr><td><input type="checkbox" aria-label="Selecionar nota 219"></td><td>27/11</td><td class="r">219</td><td><b>Montagens Exemplo Serviços Ltda</b><small>55.555.555/0001-55</small></td><td>Campina Grande/PB</td><td class="r">0,00</td><td class="r">0,00</td><td class="r v">2.880,00</td><td class="a"><button>Ver</button><button>PDF</button></td></tr><tr><td><input type="checkbox" aria-label="Selecionar nota 207"></td><td>26/11</td><td class="r">207</td><td><b>Montagens Exemplo Serviços Ltda</b><small>55.555.555/0001-55</small></td><td>Campina Grande/PB</td><td class="r">0,00</td><td class="r">0,00</td><td class="r v">2.130,00</td><td class="a"><button>Ver</button><button>PDF</button></td></tr></tbody></table></section>
+</main>
+<script>document.getElementById('tema').onclick=()=>{const d=document.documentElement;d.dataset.tema=d.dataset.tema==='escuro'?'':'escuro'}</script>
+</body></html>

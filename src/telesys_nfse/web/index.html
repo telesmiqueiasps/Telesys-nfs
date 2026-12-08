@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Telesys NFSe</title>
+  <link rel="stylesheet" href="/static/fonts/archivo.css" />
+  <link rel="stylesheet" href="/static/css/temas.css" />
+  <link rel="stylesheet" href="/static/css/estilos.css" />
+</head>
+<body>
+  <header class="cabecalho-topo">
+    <div class="logo">
+      <img src="/icons/logo.png" alt="Telesys" onerror="this.remove()" />
+      <span>NFSe</span>
+    </div>
+    <nav class="nav-principal" aria-label="Navegação principal">
+      <button type="button" data-secao="painel">Painel</button>
+      <button type="button" class="on" aria-current="page" data-secao="notas">Notas</button>
+      <button type="button" data-secao="sincronizacao">Sincronização</button>
+      <button type="button" data-secao="configuracoes">Configurações</button>
+    </nav>
+    <div class="dir">
+      <span><b id="badge-ambiente-topo">Produção restrita</b></span>
+      <button type="button" id="btn-alternar-tema">Mudar tema</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== SEÇÃO PAINEL ===================== -->
+    <section id="secao-painel" class="secao">
+      <div class="topo">
+        <div>
+          <h1 id="painel-titulo">Painel</h1>
+          <p id="painel-resumo" class="resumo">Carregando resumo do ambiente...</p>
+        </div>
+        <button type="button" id="btn-painel-ir-sync" class="baixar">Sincronizar com o ADN</button>
+      </div>
+
+      <div id="painel-regua" class="regua" aria-label="Totais por mês no ano"></div>
+
+      <div class="grade-editorial">
+        <div>
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Maiores prestadores do ano</h2>
+            <button type="button" id="btn-painel-ver-notas" class="link">Ver todas as notas</button>
+          </div>
+          <section class="folha">
+            <table>
+              <thead>
+                <tr>
+                  <th>Prestador</th>
+                  <th class="r">Notas</th>
+                  <th class="r">Serviços (R$)</th>
+                  <th class="r">Líquido (R$)</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-painel-prestadores">
+                <tr><td colspan="4" class="estado-tabela">Carregando dados...</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div>
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Situação do sistema</h2>
+          </div>
+          <dl class="lista-definicao">
+            <div class="linha-def">
+              <dt>Ambiente ativo</dt>
+              <dd id="painel-ambiente">-</dd>
+            </div>
+            <div class="linha-def">
+              <dt>Certificado digital</dt>
+              <dd id="painel-cert-status">-</dd>
+            </div>
+            <div class="linha-def">
+              <dt>Validade do certificado</dt>
+              <dd id="painel-cert-validade">-</dd>
+            </div>
+            <div class="linha-def">
+              <dt>Última sincronização</dt>
+              <dd id="painel-ultima-sync">-</dd>
+            </div>
+            <div class="linha-def">
+              <dt>Documentos no banco</dt>
+              <dd id="painel-total-docs">-</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO NOTAS ===================== -->
+    <section id="secao-notas" class="secao ativa">
+      <div class="topo">
+        <div>
+          <h1 id="notas-titulo">Notas</h1>
+          <p id="notas-resumo" class="resumo">Carregando notas...</p>
+        </div>
+        <button type="button" id="btn-baixar-lote-principal" class="baixar" disabled>Baixar notas em um PDF</button>
+      </div>
+
+      <div id="alerta-notas" class="alerta"></div>
+
+      <!-- Régua anual interativa -->
+      <div id="notas-regua" class="regua" aria-label="Totais por mês"></div>
+
+      <!-- Folha da tabela e filtros -->
+      <section class="folha">
+        <div class="filtros">
+          <select id="f-visao" aria-label="Tipo de nota">
+            <option value="recebidas">Recebidas</option>
+            <option value="emitidas">Emitidas</option>
+            <option value="todas">Todas</option>
+          </select>
+          <input type="search" id="f-busca" placeholder="Buscar por prestador, CNPJ, número ou chave" aria-label="Buscar" />
+          <select id="f-situacao" aria-label="Situação">
+            <option value="">Todas as situações</option>
+            <option value="ATIVA">Ativas</option>
+            <option value="CANCELADA">Canceladas</option>
+            <option value="SUBSTITUIDA">Substituídas</option>
+            <option value="BLOQUEADA">Bloqueadas</option>
+          </select>
+          <button type="button" id="btn-mais-filtros" class="link" aria-expanded="false">Mais filtros</button>
+        </div>
+
+        <!-- Gaveta de Mais filtros -->
+        <div id="gaveta-mais-filtros" class="mais-filtros">
+          <div class="grade-campos">
+            <div class="campo">
+              <label for="f-tipo-data">Referência de data</label>
+              <select id="f-tipo-data">
+                <option value="competencia">Competência</option>
+                <option value="emissao">Data de emissão</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-data-inicio">Período de</label>
+              <input type="date" id="f-data-inicio" />
+            </div>
+            <div class="campo">
+              <label for="f-data-fim">Até</label>
+              <input type="date" id="f-data-fim" />
+            </div>
+            <div class="campo">
+              <label for="f-municipio">Município ou código IBGE</label>
+              <input type="text" id="f-municipio" placeholder="Ex.: Sousa" />
+            </div>
+            <div class="campo">
+              <label for="f-valor-min">Valor mínimo (R$)</label>
+              <input type="number" step="0.01" id="f-valor-min" placeholder="0,00" />
+            </div>
+            <div class="campo">
+              <label for="f-valor-max">Valor máximo (R$)</label>
+              <input type="number" step="0.01" id="f-valor-max" placeholder="0,00" />
+            </div>
+            <div class="campo">
+              <label for="f-iss-retido">Retenção de ISS</label>
+              <select id="f-iss-retido">
+                <option value="todos">Todos</option>
+                <option value="sim">ISS retido</option>
+                <option value="nao">ISS não retido</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="notas-por-pagina">Notas por página</label>
+              <select id="notas-por-pagina">
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="barra-extras-filtros">
+            <div class="acoes">
+              <button type="button" id="btn-selecionar-todas-filtro" class="link">Selecionar todas do filtro</button>
+              <button type="button" id="btn-limpar-selecao" class="link" style="display: none;">Limpar seleção</button>
+            </div>
+            <div class="acoes">
+              <button type="button" id="btn-notas-limpar" class="btn-secundario">Limpar filtros</button>
+              <button type="button" id="btn-notas-filtrar" class="btn-primario btn-medio">Aplicar filtros</button>
+            </div>
+          </div>
+        </div>
+
+        <table class="tabela-notas">
+          <thead>
+            <tr>
+              <th style="width: 38px;"><input type="checkbox" id="chk-selecionar-pagina" aria-label="Selecionar todas da página" /></th>
+              <th class="ordenavel" data-ordem="competencia">Data</th>
+              <th class="r ordenavel" data-ordem="numero">Número</th>
+              <th class="ordenavel" data-ordem="nome_prestador">Prestador</th>
+              <th class="ordenavel" data-ordem="municipio">Município</th>
+              <th class="r ordenavel" data-ordem="valor_iss">ISS (R$)</th>
+              <th class="r ordenavel" data-ordem="valor_retencoes">Retido (R$)</th>
+              <th class="r ordenavel" data-ordem="valor_liquido">Líquido (R$)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-notas">
+            <tr><td colspan="9" class="estado-tabela">Carregando notas...</td></tr>
+          </tbody>
+        </table>
+
+        <div class="rodape-folha">
+          <div class="acoes">
+            <span id="info-selecao-rodape">Nenhuma nota marcada</span>
+            <button type="button" id="btn-exportar-excel" class="link">Exportar Excel</button>
+            <button type="button" id="btn-exportar-zip" class="link">Exportar XMLs (ZIP)</button>
+          </div>
+          <div class="acoes">
+            <button type="button" id="btn-pag-anterior" class="btn-secundario">Anterior</button>
+            <span id="info-paginacao">Página 1 de 1</span>
+            <button type="button" id="btn-pag-proxima" class="btn-secundario">Próxima</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===================== SEÇÃO SINCRONIZAÇÃO ===================== -->
+    <section id="secao-sincronizacao" class="secao">
+      <div class="topo">
+        <div>
+          <h1>Sincronização</h1>
+          <p id="sync-resumo-topo" class="resumo">Consulte os documentos fiscais do ADN de forma incremental por NSU.</p>
+        </div>
+        <div class="acoes">
+          <button type="button" id="btn-sync-interromper" class="btn-perigo" style="display: none;">Interromper</button>
+          <button type="button" id="btn-sync-iniciar" class="baixar">Iniciar / Retomar sincronização</button>
+        </div>
+      </div>
+
+      <div id="alerta-sync" class="alerta"></div>
+
+      <div class="filtros" style="padding: 18px 0 8px;">
+        <select id="sync-select-cnpj" aria-label="Empresa para sincronizar" style="background: var(--folha); border: 1px solid var(--linha);">
+          <option value="TODOS">Todas as empresas ativas</option>
+        </select>
+        <span id="badge-sync-status" class="selo selo-info">Ocioso</span>
+        <button type="button" id="btn-sync-atualizar" class="link">Atualizar</button>
+      </div>
+
+      <div id="sync-progresso-box" class="progresso-faixa" style="display: none;">
+        <div id="sync-mensagem-live" style="font-weight: 600;">Preparando...</div>
+        <div class="progresso-trilha">
+          <div id="sync-progresso-barra" class="progresso-preenchimento indeterminado"></div>
+        </div>
+        <div class="metricas-linha">
+          <span>NSU atual: <b id="sync-nsu-atual">0</b></span>
+          <span>Lotes consultados: <b id="sync-lotes">0</b></span>
+          <span>Documentos baixados: <b id="sync-docs">0</b></span>
+          <span>Notas / Eventos: <b id="sync-notas-eventos">0 / 0</b></span>
+        </div>
+      </div>
+
+      <div class="bloco-secao">
+        <div class="bloco-cabecalho">
+          <h2 class="titulo-bloco">Cursores de NSU por empresa</h2>
+          <span id="sync-totais-banco" class="selo selo-info">0 DF-e · 0 notas · 0 eventos</span>
+        </div>
+        <section class="folha">
+          <table>
+            <thead>
+              <tr>
+                <th>CNPJ</th>
+                <th>Empresa</th>
+                <th>Tipo</th>
+                <th class="r">Último NSU</th>
+                <th>Última sincronização</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cursores">
+              <tr><td colspan="5" class="estado-tabela">Nenhuma empresa cadastrada.</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <div class="bloco-secao">
+        <div class="bloco-cabecalho">
+          <h2 class="titulo-bloco">Histórico de sincronizações</h2>
+        </div>
+        <section class="folha">
+          <table>
+            <thead>
+              <tr>
+                <th>Início</th>
+                <th>Ambiente</th>
+                <th>CNPJ</th>
+                <th>NSU</th>
+                <th>Docs / Notas / Ev.</th>
+                <th>Status</th>
+                <th>Mensagem</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-historico-sync">
+              <tr><td colspan="7" class="estado-tabela">Nenhuma sincronização executada ainda.</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO CONFIGURAÇÕES ===================== -->
+    <section id="secao-configuracoes" class="secao">
+      <div class="topo">
+        <div>
+          <h1>Configurações</h1>
+          <p class="resumo">Gerencie o certificado digital A1, o ambiente do ADN, filiais autorizadas e a manutenção do banco local.</p>
+        </div>
+        <button type="button" id="btn-criar-backup" class="baixar">Criar backup do banco</button>
+      </div>
+
+      <div id="alerta-global" class="alerta"></div>
+
+      <div class="grade-editorial bloco-secao">
+        <!-- Coluna esquerda: Certificado + Empresas -->
+        <div>
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Certificado digital A1 (.pfx)</h2>
+            <span id="badge-cert-status" class="selo selo-info">Não configurado</span>
+          </div>
+          <p class="bloco-sub">A senha fica protegida exclusivamente no Cofre do Windows (DPAPI) e nunca é gravada no banco de dados ou em logs.</p>
+
+          <div id="alerta-vencimento-cert" class="alerta alerta-alerta"></div>
+
+          <dl id="cert-detalhes" class="lista-definicao" style="display: none; margin-bottom: 18px;">
+            <div class="linha-def"><dt>Titular</dt><dd id="cert-titular">-</dd></div>
+            <div class="linha-def"><dt>CNPJ do certificado</dt><dd id="cert-cnpj">-</dd></div>
+            <div class="linha-def"><dt>Raiz do CNPJ</dt><dd id="cert-raiz">-</dd></div>
+            <div class="linha-def"><dt>Validade</dt><dd id="cert-validade">-</dd></div>
+            <div class="linha-def"><dt>Emissor</dt><dd id="cert-emissor">-</dd></div>
+            <div class="linha-def"><dt>Cofre de senhas</dt><dd id="cert-cofre">-</dd></div>
+          </dl>
+
+          <section class="folha folha-pad">
+            <form id="form-certificado">
+              <div class="grade-campos" style="margin-bottom: 14px;">
+                <div class="campo">
+                  <label for="input-pfx">Arquivo do certificado (.pfx ou .p12)</label>
+                  <input type="file" id="input-pfx" accept=".pfx,.p12" required />
+                </div>
+                <div class="campo">
+                  <label for="input-senha-pfx">Senha do certificado</label>
+                  <input type="password" id="input-senha-pfx" placeholder="Digite a senha do A1" required />
+                </div>
+              </div>
+              <div class="acoes">
+                <button type="submit" id="btn-salvar-cert" class="btn-primario btn-medio">Validar e salvar certificado</button>
+                <button type="button" id="btn-testar-adn" class="btn-secundario">Testar conexão com o ADN</button>
+                <button type="button" id="btn-remover-cert" class="btn-perigo" style="display: none;">Remover certificado</button>
+              </div>
+            </form>
+            <div id="resultado-teste-adn" class="alerta" style="margin-bottom: 0;"></div>
+          </section>
+
+          <div class="bloco-secao">
+            <div class="bloco-cabecalho">
+              <h2 class="titulo-bloco">Empresas autorizadas (matriz e filiais)</h2>
+            </div>
+            <p class="bloco-sub">O certificado pode consultar CNPJs com a mesma raiz (8 primeiros caracteres). Suporta CNPJ numérico e alfanumérico.</p>
+
+            <section class="folha">
+              <form id="form-empresa" class="filtros">
+                <input type="text" id="input-cnpj-empresa" placeholder="CNPJ da matriz ou filial" maxlength="18" required />
+                <input type="text" id="input-razao-empresa" placeholder="Razão social ou apelido" style="flex: 1; min-width: 180px;" />
+                <select id="select-tipo-empresa" aria-label="Tipo de empresa">
+                  <option value="FILIAL">Filial</option>
+                  <option value="MATRIZ">Matriz</option>
+                </select>
+                <button type="submit" class="btn-primario btn-medio">Adicionar</button>
+              </form>
+              <table>
+                <thead>
+                  <tr>
+                    <th>CNPJ</th>
+                    <th>Razão social</th>
+                    <th>Tipo</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-empresas">
+                  <tr><td colspan="4" class="estado-tabela">Nenhuma empresa cadastrada ainda.</td></tr>
+                </tbody>
+              </table>
+            </section>
+          </div>
+        </div>
+
+        <!-- Coluna direita: Ambiente, Reprocessar XMLs e Backups -->
+        <div>
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Ambiente de consulta e manutenção</h2>
+          </div>
+          <p class="bloco-sub">O cursor de NSU é mantido separadamente para cada ambiente e CNPJ.</p>
+
+          <section class="folha folha-pad" style="margin-bottom: 24px;">
+            <div class="campo" style="margin-bottom: 12px;">
+              <label for="select-ambiente">Ambiente ativo do ADN</label>
+              <select id="select-ambiente">
+                <option value="producao_restrita">Produção restrita (testes)</option>
+                <option value="producao">Produção (oficial)</option>
+              </select>
+            </div>
+            <div class="acoes">
+              <button type="button" id="btn-salvar-ambiente" class="btn-primario btn-medio">Salvar ambiente</button>
+              <button type="button" id="btn-reprocessar-xmls" class="btn-secundario">Reprocessar XMLs</button>
+            </div>
+            <p class="bloco-sub" style="margin-top: 12px; margin-bottom: 0;">
+              Reprocessar XMLs reindexa os documentos já armazenados no banco local do ambiente ativo sem baixar novamente do ADN.
+            </p>
+          </section>
+
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Banco SQLite e backups</h2>
+          </div>
+          <div id="caminho-banco" class="caminho-mono" style="margin-bottom: 12px;">-</div>
+
+          <section class="folha">
+            <table>
+              <thead>
+                <tr>
+                  <th>Arquivo</th>
+                  <th>Data</th>
+                  <th class="r">Tamanho</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-backups">
+                <tr><td colspan="3" class="estado-tabela">Nenhum backup criado ainda.</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <footer class="rodape-sistema">
+      <span>Telesys NFSe · Desenvolvido por Miquéias Teles</span>
+      <span id="versao-sistema">v0.1.0</span>
+    </footer>
+  </main>
+
+  <!-- ===================== MODAL PDF ÚNICO EM LOTE ===================== -->
+  <div id="modal-lote-pdf" class="modal-overlay">
+    <div class="modal-caixa estreita">
+      <div class="modal-cabecalho">
+        <div>
+          <h2>Baixar notas em um único PDF</h2>
+          <div id="lote-pdf-subtitulo" class="modal-sub">0 nota(s) selecionada(s)</div>
+        </div>
+        <button type="button" id="btn-fechar-modal-lote" class="link">Fechar</button>
+      </div>
+      <div class="modal-corpo">
+        <div id="alerta-lote-pdf" class="alerta" style="margin-top: 0;"></div>
+
+        <div class="grade-campos" style="margin-bottom: 16px;">
+          <div class="campo">
+            <label for="lote-ordenar">Ordenação das notas</label>
+            <select id="lote-ordenar">
+              <option value="data">Por data (competência)</option>
+              <option value="prestador">Por prestador (A–Z)</option>
+              <option value="numero">Por número da NFS-e</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="lote-periodo">Mês de referência (nome do arquivo)</label>
+            <input type="month" id="lote-periodo" />
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="lote-incluir-capa" checked />
+            <span>Incluir capa de resumo com lista e totalizadores</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="lote-incluir-canceladas" />
+            <span>Incluir notas canceladas (excluídas por padrão)</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+            <input type="checkbox" id="lote-incluir-substituidas" />
+            <span>Incluir notas substituídas (excluídas por padrão)</span>
+          </label>
+        </div>
+
+        <div class="acoes">
+          <button type="button" id="btn-iniciar-lote-pdf" class="btn-primario btn-medio">Gerar PDF único</button>
+          <button type="button" id="btn-baixar-lote-pronto" class="btn-secundario" style="display: none;">Salvar PDF novamente</button>
+        </div>
+
+        <div id="lote-progresso-box" class="progresso-faixa" style="display: none; margin-bottom: 0;">
+          <div id="lote-progresso-texto" style="font-weight: 600;">Preparando...</div>
+          <div class="progresso-trilha">
+            <div id="lote-progresso-barra" class="progresso-preenchimento" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div id="lote-falhas-box" style="display: none; margin-top: 16px;">
+          <div class="alerta visivel alerta-alerta" style="margin-top: 0;">
+            Algumas notas apresentaram erro e não puderam ser incluídas no PDF:
+          </div>
+          <section class="folha">
+            <table>
+              <thead><tr><th>Número</th><th>Prestador</th><th>Erro</th></tr></thead>
+              <tbody id="tbody-lote-falhas"></tbody>
+            </table>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL VISUALIZAÇÃO DA NOTA ===================== -->
+  <div id="modal-nota" class="modal-overlay">
+    <div class="modal-caixa">
+      <div class="modal-cabecalho">
+        <div>
+          <h2 id="modal-nota-titulo">Detalhes da NFS-e</h2>
+          <div id="modal-nota-subtitulo" class="modal-sub">-</div>
+        </div>
+        <button type="button" id="btn-fechar-modal-nota" class="link">Fechar</button>
+      </div>
+      <div id="modal-nota-corpo" class="modal-corpo"></div>
+    </div>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/configuracoes.js"></script>
+  <script src="/static/js/sincronizacao.js"></script>
+  <script src="/static/js/notas.js"></script>
+  <script src="/static/js/painel.js"></script>
+</body>
+</html>
