@@ -9,6 +9,7 @@ from pathlib import Path
 
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import normalizar_cnpj
+from telesys_nfse.seguranca.cofre_local import decifrar_xml
 
 
 def sugerir_nome_zip_xml(cnpj: str = "", periodo: str = "") -> str:
@@ -46,7 +47,7 @@ def gerar_zip_xmls_bytes(
         adicionados = 0
         with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
             for r in rows:
-                xml_orig = r["xml_original"]
+                xml_orig = decifrar_xml(r["xml_original"])
                 if not xml_orig:
                     continue
                 numero = str(r["numero"] or r["id"]).replace("/", "_")
@@ -67,9 +68,10 @@ def gerar_zip_xmls_bytes(
                     (r["ambiente"], r["chave_acesso"]),
                 ).fetchall()
                 for ev in eventos:
-                    if ev["xml_original"]:
+                    xml_ev = decifrar_xml(ev["xml_original"])
+                    if xml_ev:
                         nome_ev = f"eventos/Evento_{chave}_{ev['tipo_evento']}_{ev['sequencia']}.xml"
-                        zf.writestr(nome_ev, str(ev["xml_original"]).encode("utf-8"))
+                        zf.writestr(nome_ev, str(xml_ev).encode("utf-8"))
 
     if adicionados == 0:
         raise ValueError("Nenhuma das notas selecionadas possui XML original armazenado.")

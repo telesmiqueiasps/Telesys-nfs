@@ -14,6 +14,7 @@ from openpyxl.utils import get_column_letter
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
 from telesys_nfse.cte.parser_cte import MAPA_MODAL_CTE, MAPA_TP_CTE
+from telesys_nfse.seguranca.cofre_local import decifrar_xml
 
 
 def sugerir_nome_excel_cte(cnpj: str = "", periodo: str = "") -> str:
@@ -193,7 +194,7 @@ def gerar_zip_xmls_cte_bytes(
     adicionados = 0
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for r in rows:
-            xml = r["xml_original"]
+            xml = decifrar_xml(r["xml_original"])
             if not xml:
                 continue
             chave = r["chave_acesso"] or str(r["id"])
@@ -201,7 +202,7 @@ def gerar_zip_xmls_cte_bytes(
             adicionados += 1
 
         for idx, ev in enumerate(eventos_rows, start=1):
-            xml_ev = ev["xml_original"]
+            xml_ev = decifrar_xml(ev["xml_original"])
             if xml_ev:
                 zf.writestr(
                     f"eventos/{ev['chave_acesso']}_{ev['tp_evento']}_{ev['sequencia']}_{idx}.xml",

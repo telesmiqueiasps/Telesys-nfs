@@ -13,6 +13,7 @@ from openpyxl.utils import get_column_letter
 
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
+from telesys_nfse.seguranca.cofre_local import decifrar_xml
 
 
 def sugerir_nome_excel_nfe(cnpj: str = "", periodo: str = "") -> str:
@@ -200,7 +201,7 @@ def gerar_zip_xmls_nfe_bytes(
     adicionados = 0
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for r in rows:
-            xml = r["xml_completo"] or r["xml_resumo"]
+            xml = decifrar_xml(r["xml_completo"]) or decifrar_xml(r["xml_resumo"])
             if not xml:
                 continue
             sufixo = "procNFe" if r["xml_completo"] else "resNFe"
@@ -209,7 +210,7 @@ def gerar_zip_xmls_nfe_bytes(
             adicionados += 1
 
         for idx, ev in enumerate(eventos_rows, start=1):
-            xml_ev = ev["xml_original"]
+            xml_ev = decifrar_xml(ev["xml_original"])
             if xml_ev:
                 zf.writestr(
                     f"eventos/{ev['chave_acesso']}_{ev['tp_evento']}_{ev['sequencia']}_{idx}.xml",

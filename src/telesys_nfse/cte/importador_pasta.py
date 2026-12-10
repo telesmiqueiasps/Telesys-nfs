@@ -16,6 +16,7 @@ from telesys_nfse.banco.repositorios.cte_repo import (
     obter_cnpjs_empresa_ativos,
 )
 from telesys_nfse.cte.parser_cte import detectar_tipo_xml_cte
+from telesys_nfse.seguranca.cofre_local import cifrar_xml
 
 
 def _corresponde_filtro_pasta(caminho_dir: Path, raiz: Path, ano_filtro: int | None, mes_filtro: int | None) -> bool:
@@ -144,7 +145,7 @@ def importar_pasta_erp_cte(
                         tipo,
                         "importacao_pasta_erp",
                         tipo,
-                        xml_str,
+                        cifrar_xml(xml_str),
                         h,
                         agora,
                     ),

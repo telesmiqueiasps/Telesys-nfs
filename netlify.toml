@@ -1,0 +1,20 @@
+# Configuração de deploy do site de validação Telesys no Netlify.
+# Publica APENAS a pasta validador_netlify/public e a Function validar.js,
+# sem expor o código Python do projeto nem a lista privada de clientes.
+
+[build]
+  base = "validador_netlify"
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["clientes.json"]
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"

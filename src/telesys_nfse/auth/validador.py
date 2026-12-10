@@ -6,18 +6,26 @@ from dataclasses import asdict, dataclass
 
 import httpx
 
+from telesys_nfse.seguranca.licenca_ed25519 import (
+    ErroLicencaAssinada,
+    verificar_token_licenca,
+)
+
 URL_VALIDADOR_CLIENTES = "https://mtsistemvalidador.netlify.app/clientes.json"
+URL_VALIDADOR_ASSINADO_PADRAO = "https://mtsistemvalidador.netlify.app/.netlify/functions/validar"
 
 
 @dataclass
 class ResultadoValidacao:
     autorizado: bool
-    status: str  # ok | bloqueado | nao_encontrado | nao_configurado | erro_conexao
+    status: str  # ok | bloqueado | nao_encontrado | nao_configurado | erro_conexao | assinatura_invalida
     mensagem: str
     id_validador: str = ""
     versao_atual: str = ""
     exe_url: str = ""
     mensagem_update: str = ""
+    token_assinado: str = ""
+    modo_assinado: bool = False
 
     def para_dict(self) -> dict:
         return asdict(self)
@@ -128,4 +136,125 @@ def validar_id_online(
         versao_atual=versao_atual,
         exe_url=exe_url,
         mensagem_update=msg_update,
+    )
+
+
+def validar_licenca_assinada_ed25519(
+    id_validador: str,
+    *,
+    machine_id: str,
+    chave_publica_b64: str,
+    url_funcao: str = URL_VALIDADOR_ASSINADO_PADRAO,
+    token_cache: str = "",
+    timeout_segundos: float = 8.0,
+    http_client: httpx.Client | None = None,
+) -> ResultadoValidacao:
+    """Valida licença via Netlify Function assinada com Ed25519 + trava de Hardware ID (machine_id)."""
+    id_limpo = (id_validador or "").strip()
+    if not id_limpo:
+        return ResultadoValidacao(
+            autorizado=False,
+            status="nao_configurado",
+            mensagem="ID validador ainda não configurado nesta instalação. Solicite ao administrador.",
+            id_validador="",
+            modo_assinado=True,
+        )
+    if not (chave_publica_b64 or "").strip():
+        return ResultadoValidacao(
+            autorizado=False,
+            status="assinatura_invalida",
+            mensagem="Chave pública Ed25519 não configurada na aba Admin.",
+            id_validador=id_limpo,
+            modo_assinado=True,
+        )
+
+    payload_req = {"id": id_limpo, "machine_id": machine_id}
+    erro_rede = False
+    resp = None
+    try:
+        if http_client is not None:
+            resp = http_client.post(url_funcao, json=payload_req, headers={"Cache-Control": "no-cache"})
+        else:
+            with httpx.Client(timeout=timeout_segundos, follow_redirects=True) as client:
+                resp = client.post(url_funcao, json=payload_req, headers={"Cache-Control": "no-cache"})
+    except (httpx.TimeoutException, httpx.HTTPError):
+        erro_rede = True
+
+    if not erro_rede and resp is not None:
+        if resp.status_code != 200:
+            try:
+                det = resp.json().get("mensagem") or resp.json().get("error") or ""
+            except Exception:
+                det = ""
+            return ResultadoValidacao(
+                autorizado=False,
+                status="bloqueado" if resp.status_code == 403 else "erro_conexao",
+                mensagem=det or f"Servidor validador retornou HTTP {resp.status_code}.",
+                id_validador=id_limpo,
+                modo_assinado=True,
+            )
+        try:
+            dados = resp.json()
+            token = str(dados.get("token") or "").strip()
+            verificado = verificar_token_licenca(
+                token,
+                chave_publica_b64,
+                id_esperado=id_limpo,
+                machine_id_esperado=machine_id,
+            )
+            return ResultadoValidacao(
+                autorizado=True,
+                status="ok",
+                mensagem="Licença assinada (Ed25519) validada para esta máquina.",
+                id_validador=id_limpo,
+                versao_atual=str(verificado.get("versao_atual") or ""),
+                exe_url=str(verificado.get("exe_url") or ""),
+                mensagem_update=str(verificado.get("mensagem_update") or ""),
+                token_assinado=token,
+                modo_assinado=True,
+            )
+        except ErroLicencaAssinada as exc:
+            return ResultadoValidacao(
+                autorizado=False,
+                status="assinatura_invalida",
+                mensagem=str(exc),
+                id_validador=id_limpo,
+                modo_assinado=True,
+            )
+        except Exception:
+            return ResultadoValidacao(
+                autorizado=False,
+                status="assinatura_invalida",
+                mensagem="Resposta inválida do servidor validador assinado.",
+                id_validador=id_limpo,
+                modo_assinado=True,
+            )
+
+    # Sem internet: só libera se houver token Ed25519 em cache ainda válido e para ESTA máquina
+    if token_cache:
+        try:
+            verificado = verificar_token_licenca(
+                token_cache,
+                chave_publica_b64,
+                id_esperado=id_limpo,
+                machine_id_esperado=machine_id,
+            )
+            return ResultadoValidacao(
+                autorizado=True,
+                status="ok",
+                mensagem="Acesso offline liberado via token assinado Ed25519 (dentro do prazo de validade).",
+                id_validador=id_limpo,
+                versao_atual=str(verificado.get("versao_atual") or ""),
+                token_assinado=token_cache,
+                modo_assinado=True,
+            )
+        except ErroLicencaAssinada:
+            pass
+
+    return ResultadoValidacao(
+        autorizado=False,
+        status="erro_conexao",
+        mensagem="Sem conexão com o servidor validador e sem token assinado válido em cache.",
+        id_validador=id_limpo,
+        modo_assinado=True,
     )

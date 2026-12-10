@@ -12,6 +12,7 @@ from typing import Any
 
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
+from telesys_nfse.seguranca.cofre_local import cifrar_xml, decifrar_xml
 from telesys_nfse.cte.parser_cte import (
     EVENTOS_CANCELAMENTO_CTE,
     MAPA_MODAL_CTE,
@@ -228,7 +229,7 @@ def gravar_lote_cte_atomico(
                     doc.tipo_evento,
                     doc.schema_xml,
                     doc.conteudo_tipo,
-                    doc.xml_original,
+                    cifrar_xml(doc.xml_original),
                     h,
                     agora,
                 ),
@@ -865,7 +866,7 @@ def obter_cte_detalhada(nota_id: int, caminho_banco: Path | None = None) -> dict
         ).fetchall()
 
         nota = _formatar_linha_cte(row)
-        xml_original = nota.pop("xml_original", None) or ""
+        xml_original = decifrar_xml(nota.pop("xml_original", None) or "")
 
         # Vínculo com NF-e já existentes no sistema
         nfes_vinculadas: list[dict] = []

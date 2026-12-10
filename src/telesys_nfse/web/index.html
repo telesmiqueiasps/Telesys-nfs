@@ -880,6 +880,53 @@
             </form>
             <div id="resultado-admin-validador" class="alerta" style="margin-bottom: 0;"></div>
           </section>
+
+          <div class="bloco-secao">
+            <div class="bloco-cabecalho">
+              <h2 class="titulo-bloco">Blindagem anti-cópia e banco criptografado</h2>
+              <span id="badge-admin-cripto" class="selo selo-ok">HMAC ativo</span>
+            </div>
+            <p class="bloco-sub">
+              Usuários e configurações críticas possuem selo HMAC-SHA256 vinculado ao Cofre do Windows. Novos XMLs já são gravados com AES-256-GCM.
+            </p>
+            <section class="folha folha-pad">
+              <dl class="lista-definicao" style="margin-bottom: 14px;">
+                <div class="linha-def">
+                  <dt>Hardware ID desta máquina</dt>
+                  <dd>
+                    <code id="adm-machine-id">-</code>
+                    <button type="button" id="btn-copiar-machine-id" class="link" style="margin-left: 8px;">Copiar</button>
+                  </dd>
+                </div>
+                <div class="linha-def">
+                  <dt>XMLs criptografados (AES-256)</dt>
+                  <dd id="adm-status-cripto">-</dd>
+                </div>
+              </dl>
+
+              <div class="acoes" style="margin-bottom: 16px;">
+                <button type="button" id="btn-admin-criptografar-xmls" class="btn-secundario">Criptografar XMLs pendentes agora</button>
+              </div>
+
+              <form id="form-admin-seguranca">
+                <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 600;">
+                  <input type="checkbox" id="adm-exigir-ed25519" />
+                  Exigir licença assinada Ed25519 + trava de Hardware ID (anti-fraude)
+                </label>
+                <div class="campo" style="margin-bottom: 10px;">
+                  <label for="adm-url-ed25519">URL da Netlify Function de validação</label>
+                  <input type="text" id="adm-url-ed25519" placeholder="https://mtsistemvalidador.netlify.app/.netlify/functions/validar" />
+                </div>
+                <div class="campo" style="margin-bottom: 12px;">
+                  <label for="adm-pubkey-ed25519">Chave Pública Ed25519 (Base64)</label>
+                  <input type="text" id="adm-pubkey-ed25519" placeholder="Cole aqui a chave pública gerada pelo script" />
+                </div>
+                <div class="acoes">
+                  <button type="submit" class="btn-primario btn-medio">Salvar blindagem</button>
+                </div>
+              </form>
+            </section>
+          </div>
         </div>
       </div>
     </section>

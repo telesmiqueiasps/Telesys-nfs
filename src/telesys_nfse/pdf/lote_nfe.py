@@ -18,6 +18,7 @@ from reportlab.pdfgen.canvas import Canvas
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
 from telesys_nfse.pdf.danfe import RODAPE_SISTEMA, _fmt_data, _fmt_num, desenhar_danfe_no_canvas
+from telesys_nfse.seguranca.cofre_local import decifrar_xml
 
 ORDENACOES_LOTE_NFE: dict[str, str] = {
     "data": "substr(COALESCE(n.data_emissao, ''), 1, 10) ASC, CAST(COALESCE(n.numero, '0') AS INTEGER) ASC",
@@ -99,6 +100,7 @@ def _carregar_nfes_para_lote(
         notas: list[dict[str, Any]] = []
         for r in rows:
             item = dict(r)
+            item["xml_completo"] = decifrar_xml(item.get("xml_completo"))
             evs = conn.execute(
                 """
                 SELECT tp_evento, sequencia, data_evento, descricao, justificativa, protocolo

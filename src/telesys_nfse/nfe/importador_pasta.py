@@ -14,6 +14,7 @@ from telesys_nfse.banco.repositorios.nfe_repo import (
     iniciar_log_sync_nfe,
 )
 from telesys_nfse.nfe.parser_nfe import detectar_tipo_xml_nfe
+from telesys_nfse.seguranca.cofre_local import cifrar_xml
 
 
 def _coletar_arquivos_xml(
@@ -159,7 +160,7 @@ def importar_pasta_erp_nfe(
                         proximo_nsu_neg,
                         tipo,
                         tipo,
-                        xml_texto,
+                        cifrar_xml(xml_texto),
                         xml_hash,
                         agora,
                     ),

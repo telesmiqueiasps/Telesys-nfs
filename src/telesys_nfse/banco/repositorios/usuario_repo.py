@@ -9,6 +9,11 @@ from pathlib import Path
 
 from telesys_nfse.auth.senhas import gerar_hash_senha, verificar_senha
 from telesys_nfse.banco.conexao import obter_conexao
+from telesys_nfse.seguranca.cofre_local import (
+    ErroIntegridadeBanco,
+    selar_usuario,
+    verificar_selo_usuario,
+)
 
 CHAVES_PERMISSAO = (
     "painel",
@@ -109,7 +114,7 @@ def autenticar_usuario(
     with obter_conexao(caminho_banco) as conn:
         row = conn.execute(
             """
-            SELECT id, usuario, nome, senha_hash, is_admin, ativo, permissoes, criado_em, atualizado_em
+            SELECT id, usuario, nome, senha_hash, is_admin, ativo, permissoes, criado_em, atualizado_em, selo_hmac
             FROM usuarios
             WHERE LOWER(usuario) = ?
             """,
@@ -117,6 +122,18 @@ def autenticar_usuario(
         ).fetchone()
     if not row or not row["ativo"]:
         return None
+    if not verificar_selo_usuario(
+        selo_salvo=row["selo_hmac"],
+        usuario=str(row["usuario"]),
+        nome=str(row["nome"]),
+        senha_hash=str(row["senha_hash"]),
+        is_admin=bool(row["is_admin"]),
+        ativo=bool(row["ativo"]),
+        permissoes_json=str(row["permissoes"] or "{}"),
+    ):
+        raise ErroIntegridadeBanco(
+            "Violação de integridade detectada no banco local: o registro deste usuário foi alterado fora do sistema."
+        )
     if not verificar_senha(senha, str(row["senha_hash"])):
         return None
     return _formatar_usuario(row)
@@ -147,6 +164,16 @@ def criar_usuario(
     agora = datetime.now(timezone.utc).isoformat()
     senha_hash = gerar_hash_senha(senha)
 
+    perms_json = json.dumps(perms)
+    selo = selar_usuario(
+        usuario=login_norm,
+        nome=nome_limpo,
+        senha_hash=senha_hash,
+        is_admin=False,
+        ativo=ativo,
+        permissoes_json=perms_json,
+    )
+
     with obter_conexao(caminho_banco) as conn:
         existente = conn.execute(
             "SELECT 1 FROM usuarios WHERE LOWER(usuario) = ?", (login_norm,)
@@ -156,10 +183,10 @@ def criar_usuario(
 
         cur = conn.execute(
             """
-            INSERT INTO usuarios (usuario, nome, senha_hash, is_admin, ativo, permissoes, criado_em, atualizado_em)
-            VALUES (?, ?, ?, 0, ?, ?, ?, ?)
+            INSERT INTO usuarios (usuario, nome, senha_hash, is_admin, ativo, permissoes, criado_em, atualizado_em, selo_hmac)
+            VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)
             """,
-            (login_norm, nome_limpo, senha_hash, 1 if ativo else 0, json.dumps(perms), agora, agora),
+            (login_norm, nome_limpo, senha_hash, 1 if ativo else 0, perms_json, agora, agora, selo),
         )
         row = conn.execute(
             "SELECT id, usuario, nome, is_admin, ativo, permissoes, criado_em, atualizado_em FROM usuarios WHERE id = ?",
@@ -180,7 +207,7 @@ def atualizar_usuario(
     """Atualiza dados, senha ou permissões de um usuário."""
     with obter_conexao(caminho_banco) as conn:
         atual = conn.execute(
-            "SELECT id, usuario, nome, is_admin, ativo, permissoes, criado_em, atualizado_em FROM usuarios WHERE id = ?",
+            "SELECT id, usuario, nome, senha_hash, is_admin, ativo, permissoes, criado_em, atualizado_em FROM usuarios WHERE id = ?",
             (int(usuario_id),),
         ).fetchone()
         if not atual:
@@ -202,27 +229,28 @@ def atualizar_usuario(
             perms_json = str(atual["permissoes"])
 
         agora = datetime.now(timezone.utc).isoformat()
+        hash_final = str(atual["senha_hash"])
         if senha:
             if len(senha) < 4:
                 raise ValueError("A nova senha deve ter pelo menos 4 caracteres.")
-            novo_hash = gerar_hash_senha(senha)
-            conn.execute(
-                """
-                UPDATE usuarios
-                SET nome = ?, senha_hash = ?, ativo = ?, permissoes = ?, atualizado_em = ?
-                WHERE id = ?
-                """,
-                (novo_nome, novo_hash, novo_ativo, perms_json, agora, int(usuario_id)),
-            )
-        else:
-            conn.execute(
-                """
-                UPDATE usuarios
-                SET nome = ?, ativo = ?, permissoes = ?, atualizado_em = ?
-                WHERE id = ?
-                """,
-                (novo_nome, novo_ativo, perms_json, agora, int(usuario_id)),
-            )
+            hash_final = gerar_hash_senha(senha)
+
+        selo = selar_usuario(
+            usuario=str(atual["usuario"]),
+            nome=novo_nome,
+            senha_hash=hash_final,
+            is_admin=is_admin,
+            ativo=bool(novo_ativo),
+            permissoes_json=perms_json,
+        )
+        conn.execute(
+            """
+            UPDATE usuarios
+            SET nome = ?, senha_hash = ?, ativo = ?, permissoes = ?, atualizado_em = ?, selo_hmac = ?
+            WHERE id = ?
+            """,
+            (novo_nome, hash_final, novo_ativo, perms_json, agora, selo, int(usuario_id)),
+        )
 
         row = conn.execute(
             "SELECT id, usuario, nome, is_admin, ativo, permissoes, criado_em, atualizado_em FROM usuarios WHERE id = ?",

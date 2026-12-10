@@ -134,6 +134,19 @@
     try {
       const dados = await TelesysAPI.get("/api/admin/dados");
       document.getElementById("adm-id-validador").value = dados.id_validador || "";
+      const elHw = document.getElementById("adm-machine-id");
+      if (elHw) elHw.textContent = dados.machine_id || "-";
+      const c = dados.criptografia || {};
+      const elCripto = document.getElementById("adm-status-cripto");
+      if (elCripto) {
+        elCripto.textContent = `${c.cifrados || 0} de ${c.total_xmls || 0} (${c.percentual_cifrado ?? 100}%)`;
+      }
+      const chkEd = document.getElementById("adm-exigir-ed25519");
+      if (chkEd) chkEd.checked = Boolean(dados.exigir_assinatura_ed25519);
+      const inpUrl = document.getElementById("adm-url-ed25519");
+      if (inpUrl) inpUrl.value = dados.url_validador_assinado || "";
+      const inpPub = document.getElementById("adm-pubkey-ed25519");
+      if (inpPub) inpPub.value = dados.ed25519_chave_publica || "";
       renderizarTabelaUsuarios(dados.usuarios);
     } catch (err) {
       mostrarAlertaAdmin(`Erro ao carregar dados do Admin: ${err.message}`, "erro");
@@ -221,6 +234,47 @@
         });
         renderizarTabelaUsuarios(resp.usuarios);
         document.getElementById("modal-editar-usuario").classList.remove("aberto");
+        mostrarAlertaAdmin(resp.mensagem, "sucesso");
+      } catch (err) {
+        mostrarAlertaAdmin(err.message, "erro");
+      }
+    });
+
+    document.getElementById("btn-copiar-machine-id")?.addEventListener("click", async () => {
+      const txt = document.getElementById("adm-machine-id")?.textContent || "";
+      if (!txt || txt === "-") return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        mostrarAlertaAdmin(`Hardware ID copiado: ${txt}`, "sucesso");
+      } catch {
+        mostrarAlertaAdmin(`Hardware ID: ${txt}`, "info");
+      }
+    });
+
+    document.getElementById("btn-admin-criptografar-xmls")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-admin-criptografar-xmls");
+      btn.disabled = true;
+      btn.textContent = "Criptografando XMLs...";
+      try {
+        const res = await TelesysAPI.postJson("/api/admin/seguranca/criptografar-xmls", {});
+        mostrarAlertaAdmin(res.mensagem, "sucesso");
+        await carregarAdmin();
+      } catch (err) {
+        mostrarAlertaAdmin(err.message, "erro");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Criptografar XMLs pendentes agora";
+      }
+    });
+
+    document.getElementById("form-admin-seguranca")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const resp = await TelesysAPI.postJson("/api/admin/seguranca/configurar", {
+          exigir_assinatura_ed25519: document.getElementById("adm-exigir-ed25519").checked,
+          url_validador_assinado: document.getElementById("adm-url-ed25519").value.trim(),
+          ed25519_chave_publica: document.getElementById("adm-pubkey-ed25519").value.trim(),
+        });
         mostrarAlertaAdmin(resp.mensagem, "sucesso");
       } catch (err) {
         mostrarAlertaAdmin(err.message, "erro");

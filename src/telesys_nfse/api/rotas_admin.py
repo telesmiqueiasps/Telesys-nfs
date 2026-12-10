@@ -8,10 +8,15 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from telesys_nfse.api.dependencias import exigir_admin
-from telesys_nfse.auth.validador import validar_id_online
+from telesys_nfse.auth.validador import (
+    URL_VALIDADOR_ASSINADO_PADRAO,
+    validar_id_online,
+    validar_licenca_assinada_ed25519,
+)
 from telesys_nfse.banco.repositorios.config_repo import (
     obter_todas_configuracoes,
     salvar_configuracao,
+    salvar_varias_configuracoes,
 )
 from telesys_nfse.banco.repositorios.usuario_repo import (
     CHAVES_PERMISSAO,
@@ -19,6 +24,11 @@ from telesys_nfse.banco.repositorios.usuario_repo import (
     criar_usuario,
     excluir_usuario,
     listar_usuarios_completo,
+)
+from telesys_nfse.seguranca.hardware import obter_machine_id
+from telesys_nfse.seguranca.manutencao_banco import (
+    criptografar_xmls_pendentes_banco,
+    status_criptografia_banco,
 )
 
 router = APIRouter(
@@ -30,6 +40,12 @@ router = APIRouter(
 
 class ValidadorPayload(BaseModel):
     id_validador: str = ""
+
+
+class SegurancaConfigPayload(BaseModel):
+    exigir_assinatura_ed25519: bool = False
+    ed25519_chave_publica: str = ""
+    url_validador_assinado: str = URL_VALIDADOR_ASSINADO_PADRAO
 
 
 class UsuarioCriarPayload(BaseModel):
@@ -53,9 +69,49 @@ def obter_dados_admin(request: Request) -> dict:
     configs = obter_todas_configuracoes(caminho_banco)
     return {
         "id_validador": configs.get("id_validador", ""),
+        "machine_id": obter_machine_id(),
+        "criptografia": status_criptografia_banco(caminho_banco),
+        "exigir_assinatura_ed25519": configs.get("exigir_assinatura_ed25519", "0") == "1",
+        "ed25519_chave_publica": configs.get("ed25519_chave_publica", ""),
+        "url_validador_assinado": configs.get("url_validador_assinado") or URL_VALIDADOR_ASSINADO_PADRAO,
         "usuarios": listar_usuarios_completo(caminho_banco),
         "chaves_permissao": list(CHAVES_PERMISSAO),
     }
+
+
+@router.post("/seguranca/configurar")
+def salvar_configuracoes_seguranca(payload: SegurancaConfigPayload, request: Request) -> dict:
+    caminho_banco: Path = request.app.state.caminho_banco
+    pub = (payload.ed25519_chave_publica or "").strip()
+    url = (payload.url_validador_assinado or "").strip() or URL_VALIDADOR_ASSINADO_PADRAO
+    if payload.exigir_assinatura_ed25519 and not pub:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Informe a Chave Pública Ed25519 antes de ativar a exigência de assinatura.",
+        )
+    salvar_varias_configuracoes(
+        {
+            "exigir_assinatura_ed25519": "1" if payload.exigir_assinatura_ed25519 else "0",
+            "ed25519_chave_publica": pub,
+            "url_validador_assinado": url,
+        },
+        caminho_banco,
+    )
+    return {
+        "mensagem": "Configurações de segurança e licença Ed25519 salvas e seladas com HMAC.",
+        "exigir_assinatura_ed25519": payload.exigir_assinatura_ed25519,
+    }
+
+
+@router.post("/seguranca/criptografar-xmls")
+def criptografar_xmls_banco(request: Request) -> dict:
+    caminho_banco: Path = request.app.state.caminho_banco
+    res = criptografar_xmls_pendentes_banco(caminho_banco)
+    res["mensagem"] = (
+        f"Criptografia AES-256-GCM concluída: {res['criptografados_agora']} XML(s) criptografado(s) agora "
+        f"({res['cifrados']} de {res['total_xmls']} protegido(s))."
+    )
+    return res
 
 
 @router.post("/validador")
@@ -76,12 +132,22 @@ def salvar_id_validador(payload: ValidadorPayload, request: Request) -> dict:
 @router.post("/validador/testar")
 def testar_validador(payload: ValidadorPayload, request: Request) -> dict:
     caminho_banco: Path = request.app.state.caminho_banco
-    id_alvo = (payload.id_validador or "").strip()
-    if not id_alvo:
-        configs = obter_todas_configuracoes(caminho_banco)
-        id_alvo = configs.get("id_validador", "")
-
+    configs = obter_todas_configuracoes(caminho_banco)
+    id_alvo = (payload.id_validador or "").strip() or configs.get("id_validador", "")
     http_client_custom = getattr(request.app.state, "http_client_validador", None)
+
+    if configs.get("exigir_assinatura_ed25519", "0") == "1":
+        res = validar_licenca_assinada_ed25519(
+            id_alvo,
+            machine_id=obter_machine_id(),
+            chave_publica_b64=configs.get("ed25519_chave_publica", ""),
+            url_funcao=configs.get("url_validador_assinado") or URL_VALIDADOR_ASSINADO_PADRAO,
+            token_cache=configs.get("licenca_token_assinado", ""),
+            http_client=http_client_custom,
+        )
+        if res.autorizado and res.token_assinado:
+            salvar_configuracao("licenca_token_assinado", res.token_assinado, caminho_banco)
+        return res.para_dict()
     return validar_id_online(id_alvo, http_client=http_client_custom).para_dict()
 
 

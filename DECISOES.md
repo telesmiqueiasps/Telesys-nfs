@@ -189,6 +189,16 @@ Este documento registra as decisões de arquitetura e implementação tomadas ao
 3. **Painel completo separado por tipo:**
    - Exibe totais separados de **NFS-e**, **NF-e** e **CT-e**, incluindo alerta automático de retenção > 60 dias para CT-e.
 
+## Blindagem de Segurança (Anti-Cópia, Anti-Adulteração SQLite e Ed25519)
+
+1. **Migração `005_seguranca_integridade` e Selo HMAC-SHA256 (`src/telesys_nfse/seguranca/cofre_local.py`):**
+   - Chave mestra de 256 bits gerada aleatoriamente e armazenada exclusivamente no Cofre do Windows (DPAPI / `keyring`).
+   - Selo HMAC-SHA256 aplicado a todas as linhas de `usuarios` e configurações críticas (`id_validador`, `exigir_assinatura_ed25519`, `ed25519_chave_publica`, `licenca_token_assinado`), detectando e bloqueando qualquer edição externa no SQLite.
+2. **Criptografia AES-256-GCM dos XMLs em repouso:**
+   - Novos XMLs de NFS-e, NF-e e CT-e gravados em `documentos_dfe` são cifrados com AES-256-GCM (`ENC1:...`), com leitura retrocompatível e migração em 1 clique na aba Admin (`POST /api/admin/seguranca/criptografar-xmls`).
+3. **Hardware ID e Licença Assinada Ed25519 (`hardware.py`, `licenca_ed25519.py`, `validador_netlify/`):**
+   - Identificador único da máquina Windows (`TS-XXXX-XXXX-XXXX-XXXX`) + Netlify Function `validador_netlify/netlify/functions/validar.js` pronta para deploy, assinando tokens com validade de 24h via Ed25519. Documentação operacional completa em `GUIA_SEGURANCA.md`.
+
 
 
 

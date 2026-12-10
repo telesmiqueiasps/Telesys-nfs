@@ -18,6 +18,7 @@ from reportlab.pdfgen.canvas import Canvas
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
 from telesys_nfse.config import CREDITO_DESENVOLVEDOR
+from telesys_nfse.seguranca.cofre_local import decifrar_xml
 from telesys_nfse.pdf.danfse import (
     _fmt_data,
     _fmt_moeda,
@@ -110,6 +111,7 @@ def _carregar_notas_para_lote(
         notas: list[dict[str, Any]] = []
         for r in rows:
             item = dict(r)
+            item["xml_original"] = decifrar_xml(item.get("xml_original"))
             evs = conn.execute(
                 """
                 SELECT tipo_evento, data_evento, descricao, protocolo

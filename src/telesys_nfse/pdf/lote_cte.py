@@ -19,6 +19,7 @@ from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
 from telesys_nfse.pdf.dacte import desenhar_dacte_no_canvas
 from telesys_nfse.pdf.danfe import RODAPE_SISTEMA, _fmt_data, _fmt_num
+from telesys_nfse.seguranca.cofre_local import decifrar_xml
 
 ORDENACOES_LOTE_CTE: dict[str, str] = {
     "data": "substr(COALESCE(c.data_emissao, ''), 1, 10) ASC, CAST(COALESCE(c.numero, '0') AS INTEGER) ASC",
@@ -97,6 +98,7 @@ def _carregar_ctes_para_lote(
         notas: list[dict[str, Any]] = []
         for r in rows:
             item = dict(r)
+            item["xml_original"] = decifrar_xml(item.get("xml_original"))
             evs = conn.execute(
                 """
                 SELECT tp_evento, sequencia, data_evento, descricao, justificativa, protocolo

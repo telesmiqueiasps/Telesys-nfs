@@ -12,6 +12,11 @@ import sqlite3
 from telesys_nfse.auth.senhas import gerar_hash_senha
 from telesys_nfse.banco.backup import criar_backup_banco
 from telesys_nfse.banco.conexao import obter_conexao
+from telesys_nfse.seguranca.cofre_local import (
+    CHAVES_CONFIG_CRITICAS,
+    selar_config_critica,
+    selar_usuario,
+)
 
 USUARIO_ADMIN_PADRAO = "admin"
 SENHA_ADMIN_PADRAO = "Josa1972.Telesys"
@@ -511,11 +516,43 @@ def _migrar_004(conn: sqlite3.Connection) -> None:
     conn.executescript(SQL_MIGRACAO_004)
 
 
+def _migrar_005(conn: sqlite3.Connection) -> None:
+    cols_u = {r["name"] for r in conn.execute("PRAGMA table_info(usuarios)").fetchall()}
+    if "selo_hmac" not in cols_u:
+        conn.execute("ALTER TABLE usuarios ADD COLUMN selo_hmac TEXT")
+
+    cols_c = {r["name"] for r in conn.execute("PRAGMA table_info(configuracoes)").fetchall()}
+    if "selo_hmac" not in cols_c:
+        conn.execute("ALTER TABLE configuracoes ADD COLUMN selo_hmac TEXT")
+
+    # Sela todos os usuários existentes com HMAC-SHA256 da máquina
+    for r in conn.execute(
+        "SELECT id, usuario, nome, senha_hash, is_admin, ativo, permissoes FROM usuarios"
+    ).fetchall():
+        selo = selar_usuario(
+            usuario=str(r["usuario"]),
+            nome=str(r["nome"]),
+            senha_hash=str(r["senha_hash"]),
+            is_admin=bool(r["is_admin"]),
+            ativo=bool(r["ativo"]),
+            permissoes_json=str(r["permissoes"] or "{}"),
+        )
+        conn.execute("UPDATE usuarios SET selo_hmac = ? WHERE id = ?", (selo, int(r["id"])))
+
+    # Sela configurações críticas já existentes (ex.: id_validador)
+    for r in conn.execute("SELECT chave, valor FROM configuracoes").fetchall():
+        ch = str(r["chave"])
+        if ch in CHAVES_CONFIG_CRITICAS:
+            selo = selar_config_critica(ch, str(r["valor"]))
+            conn.execute("UPDATE configuracoes SET selo_hmac = ? WHERE chave = ?", (selo, ch))
+
+
 MIGRACOES: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
     (1, "estrutura_inicial", _migrar_001),
     (2, "usuarios_e_permissoes", _migrar_002),
     (3, "suporte_nfe_multidocumento", _migrar_003),
     (4, "suporte_cte", _migrar_004),
+    (5, "seguranca_integridade", _migrar_005),
 ]
 
 

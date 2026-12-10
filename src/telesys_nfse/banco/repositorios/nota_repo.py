@@ -8,6 +8,7 @@ from typing import Any
 
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
+from telesys_nfse.seguranca.cofre_local import decifrar_xml
 from telesys_nfse.xml.parser_nfse import ErroParserXML, extrair_detalhes_completos_nfse
 
 COLUNAS_ORDENACAO: dict[str, str] = {
@@ -258,7 +259,7 @@ def obter_nota_detalhada(nota_id: int, caminho_banco: Path | None = None) -> dic
         ).fetchall()
 
     nota_dict = _formatar_linha_nota(row)
-    xml_original = nota_dict.pop("xml_original", "") or ""
+    xml_original = decifrar_xml(nota_dict.pop("xml_original", "") or "")
     detalhes_xml = None
     if xml_original:
         try:

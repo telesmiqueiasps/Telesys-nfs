@@ -102,7 +102,7 @@ def _gerar_pfx_teste(
 def test_migracoes_e_backup(tmp_path: Path) -> None:
     banco = tmp_path / "teste.db"
     aplicadas_1 = executar_migracoes(banco)
-    assert aplicadas_1 == [1, 2, 3, 4]
+    assert aplicadas_1 == [1, 2, 3, 4, 5]
 
     # Idempotência
     aplicadas_2 = executar_migracoes(banco)

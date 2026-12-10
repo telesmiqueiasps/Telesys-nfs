@@ -11,6 +11,7 @@ from typing import Any
 
 from telesys_nfse.banco.conexao import obter_conexao
 from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, normalizar_cnpj
+from telesys_nfse.seguranca.cofre_local import cifrar_xml, decifrar_xml
 from telesys_nfse.nfe.parser_nfe import (
     EVENTOS_CANCELAMENTO_NFE,
     MAPA_EVENTO_MANIFESTACAO,
@@ -427,7 +428,7 @@ def gravar_lote_nfe_atomico(
                     doc.tipo_evento,
                     doc.schema_xml,
                     doc.conteudo_tipo,
-                    doc.xml_original,
+                    cifrar_xml(doc.xml_original),
                     xml_hash,
                     agora,
                 ),
@@ -871,8 +872,8 @@ def obter_nfe_detalhada(nota_id: int, caminho_banco: Path | None = None) -> dict
         ).fetchall()
 
     nota = _formatar_linha_nfe(row)
-    xml_completo = nota.pop("xml_completo", None) or ""
-    xml_resumo = nota.pop("xml_resumo", None) or ""
+    xml_completo = decifrar_xml(nota.pop("xml_completo", None) or "")
+    xml_resumo = decifrar_xml(nota.pop("xml_resumo", None) or "")
     xml_principal = xml_completo or xml_resumo
 
     detalhes = None

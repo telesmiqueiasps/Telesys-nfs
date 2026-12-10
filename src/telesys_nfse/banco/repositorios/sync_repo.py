@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from telesys_nfse.banco.conexao import obter_conexao
+from telesys_nfse.seguranca.cofre_local import cifrar_xml, decifrar_xml
 from telesys_nfse.xml.parser_eventos import parsear_evento_xml
 from telesys_nfse.xml.parser_nfse import ErroParserXML, parsear_nfse_xml
 
@@ -122,7 +123,7 @@ def _aplicar_eventos_pendentes_na_nota(
             ).fetchone()
             if row_xml:
                 try:
-                    dados_ev = parsear_evento_xml(str(row_xml["xml_original"]))
+                    dados_ev = parsear_evento_xml(decifrar_xml(str(row_xml["xml_original"])))
                     chave_substituta = dados_ev.chave_substituta
                 except ErroParserXML:
                     pass
@@ -315,7 +316,7 @@ def gravar_lote_atomico(
                     doc.chave_acesso,
                     doc.tipo_documento,
                     doc.tipo_evento,
-                    doc.xml_original,
+                    cifrar_xml(doc.xml_original),
                     xml_hash,
                     doc.data_hora_geracao or agora,
                 ),
@@ -569,7 +570,7 @@ def reprocessar_documentos_ambiente(
                     conn,
                     ambiente=ambiente,
                     chave_fallback=chave,
-                    xml_original=str(d["xml_original"]),
+                    xml_original=decifrar_xml(str(d["xml_original"])),
                     doc_dfe_id=int(d["id"]),
                     cnpjs_empresa=cnpjs_locais,
                     raiz_empresa=raiz_local,
