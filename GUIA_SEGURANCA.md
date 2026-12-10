@@ -83,7 +83,7 @@ No seu `clientes.json` no Netlify, adicione o campo opcional `maquinas_autorizad
 2. Copie o **Hardware ID desta máquina** (botão **Copiar**) e coloque no `maquinas_autorizadas` do `clientes.json`.
 3. No bloco **Blindagem anti-cópia e banco criptografado**:
    - Marque **Exigir licença assinada Ed25519 + trava de Hardware ID (anti-fraude)**.
-   - Confirme a URL: `https://mtsistemvalidador.netlify.app/.netlify/functions/validar`.
+   - Confirme a URL: `https://telesysnfsvalidador.netlify.app/.netlify/functions/validar`.
    - Cole a sua **Chave Pública Ed25519**.
    - Clique em **Salvar blindagem**.
 4. Clique em **Testar validação online** no topo da aba Admin para confirmar `Status: ok`.

@@ -12,7 +12,7 @@ from telesys_nfse.seguranca.licenca_ed25519 import (
 )
 
 URL_VALIDADOR_CLIENTES = "https://mtsistemvalidador.netlify.app/clientes.json"
-URL_VALIDADOR_ASSINADO_PADRAO = "https://mtsistemvalidador.netlify.app/.netlify/functions/validar"
+URL_VALIDADOR_ASSINADO_PADRAO = "https://telesysnfsvalidador.netlify.app/.netlify/functions/validar"
 
 
 @dataclass
