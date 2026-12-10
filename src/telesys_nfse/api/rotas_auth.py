@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from telesys_nfse.api.dependencias import obter_usuario_atual, verificar_token_sessao
 from telesys_nfse.auth.validador import (
+    CHAVE_PUBLICA_ED25519_PADRAO,
     URL_VALIDADOR_ASSINADO_PADRAO,
     validar_id_online,
     validar_licenca_assinada_ed25519,
@@ -77,7 +78,7 @@ def efetuar_login(payload: LoginPayload, request: Request) -> dict:
             resultado = validar_licenca_assinada_ed25519(
                 id_validador,
                 machine_id=obter_machine_id(),
-                chave_publica_b64=configs.get("ed25519_chave_publica", ""),
+                chave_publica_b64=configs.get("ed25519_chave_publica") or CHAVE_PUBLICA_ED25519_PADRAO,
                 url_funcao=configs.get("url_validador_assinado") or URL_VALIDADOR_ASSINADO_PADRAO,
                 token_cache=configs.get("licenca_token_assinado", ""),
                 http_client=http_client_custom,

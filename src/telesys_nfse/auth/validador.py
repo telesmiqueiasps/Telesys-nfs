@@ -13,6 +13,8 @@ from telesys_nfse.seguranca.licenca_ed25519 import (
 
 URL_VALIDADOR_CLIENTES = "https://mtsistemvalidador.netlify.app/clientes.json"
 URL_VALIDADOR_ASSINADO_PADRAO = "https://telesysnfsvalidador.netlify.app/.netlify/functions/validar"
+# Chave pública Ed25519 oficial do servidor validador Telesys (somente verificação)
+CHAVE_PUBLICA_ED25519_PADRAO = "ydU7H6UpApsxJSMTzhfzKuEg4VUXz88pICUSJFQDWdA="
 
 
 @dataclass

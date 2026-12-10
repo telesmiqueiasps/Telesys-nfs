@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from telesys_nfse.api.dependencias import exigir_admin
 from telesys_nfse.auth.validador import (
+    CHAVE_PUBLICA_ED25519_PADRAO,
     URL_VALIDADOR_ASSINADO_PADRAO,
     validar_id_online,
     validar_licenca_assinada_ed25519,
@@ -72,7 +73,7 @@ def obter_dados_admin(request: Request) -> dict:
         "machine_id": obter_machine_id(),
         "criptografia": status_criptografia_banco(caminho_banco),
         "exigir_assinatura_ed25519": configs.get("exigir_assinatura_ed25519", "0") == "1",
-        "ed25519_chave_publica": configs.get("ed25519_chave_publica", ""),
+        "ed25519_chave_publica": configs.get("ed25519_chave_publica") or CHAVE_PUBLICA_ED25519_PADRAO,
         "url_validador_assinado": configs.get("url_validador_assinado") or URL_VALIDADOR_ASSINADO_PADRAO,
         "usuarios": listar_usuarios_completo(caminho_banco),
         "chaves_permissao": list(CHAVES_PERMISSAO),
@@ -82,7 +83,7 @@ def obter_dados_admin(request: Request) -> dict:
 @router.post("/seguranca/configurar")
 def salvar_configuracoes_seguranca(payload: SegurancaConfigPayload, request: Request) -> dict:
     caminho_banco: Path = request.app.state.caminho_banco
-    pub = (payload.ed25519_chave_publica or "").strip()
+    pub = (payload.ed25519_chave_publica or "").strip() or CHAVE_PUBLICA_ED25519_PADRAO
     url = (payload.url_validador_assinado or "").strip() or URL_VALIDADOR_ASSINADO_PADRAO
     if payload.exigir_assinatura_ed25519 and not pub:
         raise HTTPException(
@@ -140,7 +141,7 @@ def testar_validador(payload: ValidadorPayload, request: Request) -> dict:
         res = validar_licenca_assinada_ed25519(
             id_alvo,
             machine_id=obter_machine_id(),
-            chave_publica_b64=configs.get("ed25519_chave_publica", ""),
+            chave_publica_b64=configs.get("ed25519_chave_publica") or CHAVE_PUBLICA_ED25519_PADRAO,
             url_funcao=configs.get("url_validador_assinado") or URL_VALIDADOR_ASSINADO_PADRAO,
             token_cache=configs.get("licenca_token_assinado", ""),
             http_client=http_client_custom,
