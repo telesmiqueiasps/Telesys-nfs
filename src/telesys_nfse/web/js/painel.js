@@ -210,5 +210,6 @@
       if (e.detail && e.detail.secao === "painel") carregarPainel();
     });
     window.addEventListener("telesys:ambiente-alterado", carregarPainel);
+    window.addEventListener("telesys:erp-atualizado", carregarPainel);
   });
 })();

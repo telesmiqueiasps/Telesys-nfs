@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,6 +26,7 @@ def _coletar_arquivos_xml(
 ) -> list[Path]:
     """Percorre recursivamente a pasta (ex.: \\\\IP\\tempus\\NFe\\NFe-XML\\<CNPJ>\\2026\\12-Dez\\09)."""
     alvos_busca: list[Path] = []
+    possui_subpastas_ano = False
 
     if ano_filtro:
         ano_str = str(int(ano_filtro))
@@ -32,15 +34,36 @@ def _coletar_arquivos_xml(
         direto = pasta_raiz / ano_str
         if direto.is_dir():
             alvos_busca.append(direto)
+            possui_subpastas_ano = True
         else:
             try:
                 for sub in pasta_raiz.iterdir():
-                    if sub.is_dir() and (sub / ano_str).is_dir():
+                    if not sub.is_dir():
+                        continue
+                    if re.fullmatch(r"\d{4}", sub.name):
+                        possui_subpastas_ano = True
+                    elif (sub / ano_str).is_dir():
                         alvos_busca.append(sub / ano_str)
+                        possui_subpastas_ano = True
+                    else:
+                        # Verifica se sub (<cnpj>) contém pastas de outros anos (ex.: 2025, 2026)
+                        try:
+                            if any(
+                                neto.is_dir() and re.fullmatch(r"\d{4}", neto.name)
+                                for neto in sub.iterdir()
+                            ):
+                                possui_subpastas_ano = True
+                        except OSError:
+                            pass
             except OSError:
                 pass
 
-    if not alvos_busca:
+        if not alvos_busca:
+            # Se a árvore já é organizada por ano, mas o ano filtrado ainda não existe, não varre outros anos
+            if possui_subpastas_ano:
+                return []
+            alvos_busca = [pasta_raiz]
+    else:
         alvos_busca = [pasta_raiz]
 
     # Se mes_filtro informado (ex.: 12), filtra subpastas começando com "12" (ex.: "12-Dez" ou "12")
@@ -50,13 +73,24 @@ def _coletar_arquivos_xml(
     for base in alvos_busca:
         if mes_prefixo and base.name == str(ano_filtro or ""):
             subpastas_mes = []
+            possui_subpastas_mes = False
             try:
                 for sub in base.iterdir():
-                    if sub.is_dir() and sub.name.startswith(mes_prefixo):
-                        subpastas_mes.append(sub)
+                    if not sub.is_dir():
+                        continue
+                    if re.match(r"^\d{2}(?:[-_ ].*)?$", sub.name):
+                        possui_subpastas_mes = True
+                        if sub.name.startswith(mes_prefixo):
+                            subpastas_mes.append(sub)
             except OSError:
                 pass
-            raizes_mes = subpastas_mes or [base]
+            if subpastas_mes:
+                raizes_mes = subpastas_mes
+            elif possui_subpastas_mes:
+                # A pasta do ano já tem subpastas de meses, mas ainda não existe a do mês pedido
+                continue
+            else:
+                raizes_mes = [base]
         else:
             raizes_mes = [base]
 

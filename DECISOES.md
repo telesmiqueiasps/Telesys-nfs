@@ -199,6 +199,18 @@ Este documento registra as decisões de arquitetura e implementação tomadas ao
 3. **Hardware ID e Licença Assinada Ed25519 (`hardware.py`, `licenca_ed25519.py`, `validador_netlify/`):**
    - Identificador único da máquina Windows (`TS-XXXX-XXXX-XXXX-XXXX`) + Netlify Function `validador_netlify/netlify/functions/validar.js` pronta para deploy, assinando tokens com validade de 24h via Ed25519. Documentação operacional completa em `GUIA_SEGURANCA.md`.
 
+## Atualização Automática de Pastas ERP (NF-e e CT-e) para Usuários Comuns
+
+1. **Sincronização única ao abrir o sistema (`src/telesys_nfse/nfe/atualizador_erp.py` e `POST /api/nfe/atualizar-inicio-erp`):**
+   - Ao abrir o sistema após login, verifica silenciosamente em segundo plano as pastas raiz configuradas pelo administrador (`pasta_xml_nfe` e `pasta_xml_cte`, ex.: `\\50.13.5.241\tempus\NFe\NFe-XML\<CNPJ>`), filtrando automaticamente o **mês atual** (e o **mês anterior** nos primeiros 7 dias do mês para cobrir virada de mês/ano).
+   - Sem polling periódico: roda uma única vez na abertura e tolera silenciosamente pasta de rede offline/inacessível.
+2. **Botão seguro "Atualizar NF-e / Atualizar CT-e" na tela de Notas (`POST /api/nfe/atualizar-pasta-usuario` e `POST /api/cte/atualizar-pasta-usuario`):**
+   - Visível na tela de Notas quando NF-e ou CT-e está selecionado, acessível para usuários comuns com permissão `notas` ou `nfe` (sem precisar de acesso às abas `Sincronização` ou `Configurações`).
+   - Lê exclusivamente o caminho e o ambiente salvos pelo administrador no banco, filtrando o mês/ano exibido na tela e sem permitir alterar pastas, certificados ou disparar `distNSU` na SEFAZ.
+3. **Poda otimizada de anos/meses em `nfe/importador_pasta.py`:**
+   - Evita varrer outros anos ou meses quando a árvore já é organizada por ano/mês mas a pasta do mês/ano consultado ainda não foi criada pelo ERP.
+
+
 
 
 

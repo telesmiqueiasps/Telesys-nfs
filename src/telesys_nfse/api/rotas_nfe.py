@@ -29,6 +29,7 @@ from telesys_nfse.banco.repositorios.nfe_repo import (
 )
 from telesys_nfse.certificado.cofre import CofreSenhas
 from telesys_nfse.config import AMBIENTES_NFE_VALIDOS
+from telesys_nfse.nfe.atualizador_erp import atualizar_pasta_usuario, sincronizar_erp_ao_iniciar
 from telesys_nfse.nfe.importador_pasta import importar_pasta_erp_nfe
 from telesys_nfse.nfe.parser_nfe import ErroParserNFe
 from telesys_nfse.nfe.sincronizador_nfe import GerenciadorSyncNFe
@@ -56,6 +57,11 @@ class IniciarSyncNFePayload(BaseModel):
 class ImportarPastaPayload(BaseModel):
     pasta_raiz: str | None = None
     ambiente: str | None = None
+    ano: int | None = None
+    mes: int | None = None
+
+
+class AtualizarPastaUsuarioPayload(BaseModel):
     ano: int | None = None
     mes: int | None = None
 
@@ -202,6 +208,26 @@ def importar_pasta_nfe(payload: ImportarPastaPayload, request: Request) -> dict:
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/atualizar-pasta-usuario", dependencies=[Depends(exigir_permissao("nfe", "notas"))])
+def atualizar_pasta_nfe_usuario(payload: AtualizarPastaUsuarioPayload, request: Request) -> dict:
+    """Permite ao usuário comum atualizar NF-e da pasta oficial do ERP sem alterar configurações."""
+    try:
+        return atualizar_pasta_usuario(
+            "NFE",
+            ano=payload.ano,
+            mes=payload.mes,
+            caminho_banco=request.app.state.caminho_banco,
+        )
+    except (ValueError, FileNotFoundError, OSError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/atualizar-inicio-erp", dependencies=[Depends(exigir_permissao("nfe", "notas", "painel"))])
+def atualizar_inicio_erp(request: Request) -> dict:
+    """Sincroniza silenciosamente NF-e e CT-e das pastas configuradas ao abrir o sistema."""
+    return sincronizar_erp_ao_iniciar(caminho_banco=request.app.state.caminho_banco)
 
 
 @router.post("/limpar", dependencies=[Depends(exigir_permissao("sincronizacao", "nfe", "configuracoes"))])

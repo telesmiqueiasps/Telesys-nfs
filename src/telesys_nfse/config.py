@@ -7,7 +7,7 @@ import secrets
 import sys
 from pathlib import Path
 
-NOME_APLICACAO = "Telesys NFSe"
+NOME_APLICACAO = "Telesys Notas"
 NOME_PASTA_DADOS = "TelesysNFSe"
 SERVICO_KEYRING = "TelesysNFSe"
 CREDITO_DESENVOLVEDOR = "Miquéias Teles"

@@ -26,6 +26,7 @@ from telesys_nfse.banco.repositorios.empresa_repo import formatar_cnpj, listar_e
 from telesys_nfse.certificado.cofre import CofreSenhas
 from telesys_nfse.config import AMBIENTES_CTE_VALIDOS
 from telesys_nfse.cte.importador_pasta import importar_pasta_erp_cte
+from telesys_nfse.nfe.atualizador_erp import atualizar_pasta_usuario
 from telesys_nfse.cte.parser_cte import ErroParserCTe
 from telesys_nfse.cte.sincronizador_cte import GerenciadorSyncCTe
 from telesys_nfse.exportacao.cte_export import (
@@ -52,6 +53,11 @@ class IniciarSyncCTePayload(BaseModel):
 class ImportarPastaCTePayload(BaseModel):
     pasta_raiz: str | None = None
     ambiente: str | None = None
+    ano: int | None = None
+    mes: int | None = None
+
+
+class AtualizarPastaCTeUsuarioPayload(BaseModel):
     ano: int | None = None
     mes: int | None = None
 
@@ -204,6 +210,20 @@ def importar_pasta_cte(payload: ImportarPastaCTePayload, request: Request) -> di
             caminho_banco=caminho_banco,
         )
     except FileNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/atualizar-pasta-usuario", dependencies=[Depends(exigir_permissao("nfe", "notas"))])
+def atualizar_pasta_cte_usuario(payload: AtualizarPastaCTeUsuarioPayload, request: Request) -> dict:
+    """Permite ao usuário comum atualizar CT-e da pasta oficial do ERP sem alterar configurações."""
+    try:
+        return atualizar_pasta_usuario(
+            "CTE",
+            ano=payload.ano,
+            mes=payload.mes,
+            caminho_banco=request.app.state.caminho_banco,
+        )
+    except (ValueError, FileNotFoundError, OSError) as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 

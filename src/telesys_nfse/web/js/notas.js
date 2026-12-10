@@ -138,6 +138,11 @@
     const selSit = document.getElementById("f-situacao");
     const boxCte = document.getElementById("filtros-cte-extra");
     if (boxCte) boxCte.style.display = ehCTe() ? "grid" : "none";
+    const btnAtualizarPasta = document.getElementById("btn-notas-atualizar-pasta");
+    if (btnAtualizarPasta) {
+      btnAtualizarPasta.style.display = ehNFe() || ehCTe() ? "inline-block" : "none";
+      btnAtualizarPasta.textContent = ehCTe() ? "Atualizar CT-e" : "Atualizar NF-e";
+    }
 
     if (ehCTe()) {
       selSit.innerHTML = `
@@ -1343,11 +1348,61 @@
       }
     });
 
+    // Botão seguro "Atualizar NF-e / CT-e" (lê apenas a pasta ERP configurada pelo admin)
+    const btnAtualizarPasta = document.getElementById("btn-notas-atualizar-pasta");
+    if (btnAtualizarPasta) {
+      btnAtualizarPasta.addEventListener("click", async () => {
+        if (!ehNFe() && !ehCTe()) return;
+        const rotuloOriginal = ehCTe() ? "Atualizar CT-e" : "Atualizar NF-e";
+        btnAtualizarPasta.disabled = true;
+        btnAtualizarPasta.textContent = "Atualizando...";
+        ocultarAlertaNotas();
+        try {
+          const url = ehCTe()
+            ? "/api/cte/atualizar-pasta-usuario"
+            : "/api/nfe/atualizar-pasta-usuario";
+          const res = await TelesysAPI.postJson(url, {
+            ano: estado.ano,
+            mes: estado.mes,
+          });
+          await carregarTudoNotas(false);
+          const temNovidade = (res.novas_notas || 0) > 0 || (res.novos_eventos || 0) > 0;
+          mostrarAlertaNotas(res.mensagem || "Atualização concluída.", temNovidade ? "sucesso" : "info");
+          if (temNovidade) {
+            window.dispatchEvent(new CustomEvent("telesys:erp-atualizado", { detail: res }));
+          }
+        } catch (err) {
+          mostrarAlertaNotas(err.message || "Não foi possível atualizar a pasta do ERP.", "alerta");
+        } finally {
+          btnAtualizarPasta.disabled = false;
+          btnAtualizarPasta.textContent = rotuloOriginal;
+        }
+      });
+    }
+
+    let syncErpInicioDisparada = false;
+    async function executarSyncErpAoAbrir() {
+      if (syncErpInicioDisparada) return;
+      syncErpInicioDisparada = true;
+      try {
+        const res = await TelesysAPI.postJson("/api/nfe/atualizar-inicio-erp", {});
+        if (res && ((res.total_novas_notas || 0) > 0 || (res.total_novos_eventos || 0) > 0)) {
+          await carregarTudoNotas(false);
+          mostrarAlertaNotas(res.mensagem, "sucesso");
+          window.dispatchEvent(new CustomEvent("telesys:erp-atualizado", { detail: res }));
+        }
+      } catch (_) {
+        // Silencioso ao iniciar (ex.: pasta ainda não configurada, rede offline ou perfil sem permissão)
+      }
+    }
+
     window.addEventListener("telesys:pronto", () => {
       if (!estado.inicializado) {
         estado.inicializado = true;
+        atualizarCabecalhosTipoDoc();
         carregarTudoNotas(true);
       }
+      executarSyncErpAoAbrir();
     });
     window.addEventListener("telesys:ambiente-alterado", () => {
       estado.pagina = 1;

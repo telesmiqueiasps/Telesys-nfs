@@ -51,7 +51,7 @@ def criar_app(
     executar_migracoes(banco)
 
     app = FastAPI(
-        title="Telesys NFSe - API Local",
+        title="Telesys Notas - API Local",
         version=__version__,
         docs_url=None,
         redoc_url=None,

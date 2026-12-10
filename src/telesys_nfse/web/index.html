@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Telesys NFSe</title>
+  <title>Telesys Notas</title>
   <link rel="stylesheet" href="/static/fonts/archivo.css" />
   <link rel="stylesheet" href="/static/css/temas.css" />
   <link rel="stylesheet" href="/static/css/estilos.css" />
@@ -15,7 +15,7 @@
       <div class="login-cabecalho">
         <img src="/icons/logo.png" alt="Telesys" onerror="this.remove()" />
         <div>
-          <h1>Telesys NFSe</h1>
+          <h1>Telesys Notas</h1>
           <p class="resumo" style="margin-top: 2px;">Selecione seu usuário e digite a senha para acessar o sistema.</p>
         </div>
       </div>
@@ -38,7 +38,7 @@
       </form>
 
       <div class="rodape-sistema" style="margin-top: 28px;">
-        <span>Telesys NFSe · Desenvolvido por Miquéias Teles</span>
+        <span>Telesys Notas · Desenvolvido por Miquéias Teles</span>
         <button type="button" id="btn-tema-login" class="link" style="padding: 0;">Mudar tema</button>
       </div>
     </div>
@@ -49,7 +49,7 @@
   <header class="cabecalho-topo">
     <div class="logo">
       <img src="/icons/logo.png" alt="Telesys" onerror="this.remove()" />
-      <span>NFSe</span>
+      <span>Notas</span>
     </div>
     <nav class="nav-principal" aria-label="Navegação principal">
       <button type="button" data-secao="painel">Painel</button>
@@ -156,7 +156,18 @@
           <h1 id="notas-titulo">Notas</h1>
           <p id="notas-resumo" class="resumo">Carregando notas...</p>
         </div>
-        <button type="button" id="btn-baixar-lote-principal" class="baixar" disabled>Baixar notas em um PDF</button>
+        <div class="acoes">
+          <button
+            type="button"
+            id="btn-notas-atualizar-pasta"
+            class="btn-secundario"
+            style="display: none;"
+            title="Buscar novos XMLs na pasta do ERP configurada pelo administrador"
+          >
+            Atualizar notas
+          </button>
+          <button type="button" id="btn-baixar-lote-principal" class="baixar" disabled>Baixar notas em um PDF</button>
+        </div>
       </div>
 
       <div id="alerta-notas" class="alerta"></div>
@@ -932,7 +943,7 @@
     </section>
 
     <footer class="rodape-sistema">
-      <span>Telesys NFSe · Desenvolvido por Miquéias Teles</span>
+      <span>Telesys Notas · Desenvolvido por Miquéias Teles</span>
       <span id="versao-sistema">v0.1.0</span>
     </footer>
   </main>

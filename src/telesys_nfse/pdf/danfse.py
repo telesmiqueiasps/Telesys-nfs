@@ -725,7 +725,7 @@ def gerar_danfse_pdf_bytes(
     c = Canvas(buffer, pagesize=A4)
     c.setTitle(f"DANFSe {dados['numero_nfse']} - {dados['chave_acesso']}")
     c.setAuthor(CREDITO_DESENVOLVEDOR)
-    c.setCreator("Telesys NFSe")
+    c.setCreator("Telesys Notas")
     desenhar_pagina_danfse(c, dados)
     c.showPage()
     c.save()

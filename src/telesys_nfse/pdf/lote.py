@@ -155,7 +155,7 @@ def _desenhar_capa_resumo(
         c.roundRect(x0, y_top - 48, w, 48, 6, stroke=0, fill=1)
         c.setFillColor(colors.white)
         c.setFont("Helvetica-Bold", 15)
-        c.drawString(x0 + 14, y_top - 22, "Telesys NFSe — Relatório de Lote DANFSe")
+        c.drawString(x0 + 14, y_top - 22, "Telesys Notas — Relatório de Lote DANFSe")
         c.setFont("Helvetica", 9)
         cnpj_fmt = formatar_cnpj(cnpj_cabecalho) if len(normalizar_cnpj(cnpj_cabecalho)) == 14 else (cnpj_cabecalho or "-")
         c.drawString(
@@ -312,9 +312,9 @@ def gerar_pdf_lote_arquivo(
 
     destino_pdf.parent.mkdir(parents=True, exist_ok=True)
     c = Canvas(str(destino_pdf), pagesize=A4)
-    c.setTitle(f"Telesys NFSe - Lote {opcoes.periodo_nome_arquivo or ''}".strip())
+    c.setTitle(f"Telesys Notas - Lote {opcoes.periodo_nome_arquivo or ''}".strip())
     c.setAuthor(CREDITO_DESENVOLVEDOR)
-    c.setCreator("Telesys NFSe")
+    c.setCreator("Telesys Notas")
 
     if opcoes.incluir_capa:
         _desenhar_capa_resumo(

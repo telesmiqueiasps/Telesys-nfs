@@ -48,8 +48,9 @@ logs/
 tmp/
 *.tmp
 
-# Empacotamento PyInstaller
+# Empacotamento PyInstaller e Inno Setup
 dist/
+instalador/
 build/telesys_nfse/
 *.egg-info/
 

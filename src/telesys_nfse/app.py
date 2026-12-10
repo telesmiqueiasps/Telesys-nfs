@@ -74,7 +74,7 @@ def _aguardar_servidor(porta: int, timeout_s: float = 10.0) -> None:
                 return
         except OSError:
             time.sleep(0.1)
-    raise RuntimeError("Não foi possível iniciar o servidor local do Telesys NFSe.")
+    raise RuntimeError("Não foi possível iniciar o servidor local do Telesys Notas.")
 
 
 def _configurar_appid_windows() -> None:
@@ -82,7 +82,7 @@ def _configurar_appid_windows() -> None:
     if sys.platform != "win32":
         return
     try:
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Telesys.NFSe.Desktop")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Telesys.Notas.Desktop")
     except Exception:
         pass
 
