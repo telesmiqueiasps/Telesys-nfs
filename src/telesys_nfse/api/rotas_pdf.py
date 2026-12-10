@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
-from telesys_nfse.api.dependencias import verificar_token_sessao
+from telesys_nfse.api.dependencias import exigir_permissao, verificar_token_sessao
 from telesys_nfse.banco.repositorios.config_repo import obter_todas_configuracoes
 from telesys_nfse.banco.repositorios.empresa_repo import listar_empresas
 from telesys_nfse.banco.repositorios.nota_repo import obter_nota_detalhada
@@ -18,7 +18,7 @@ from telesys_nfse.xml.parser_nfse import ErroParserXML
 router = APIRouter(
     prefix="/api/pdf",
     tags=["pdf"],
-    dependencies=[Depends(verificar_token_sessao)],
+    dependencies=[Depends(verificar_token_sessao), Depends(exigir_permissao("pdf"))],
 )
 
 

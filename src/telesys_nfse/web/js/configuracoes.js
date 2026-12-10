@@ -5,6 +5,8 @@
 (() => {
   let temaAtual = "claro";
   let ambienteAtual = "producao_restrita";
+  let ambienteNFeAtual = "homologacao";
+  let ambienteCTeAtual = "homologacao";
 
   function mostrarAlerta(elementoId, mensagem, tipo = "info") {
     const el = document.getElementById(elementoId);
@@ -81,6 +83,8 @@
   window.TelesysApp = {
     navegarPara,
     obterAmbienteAtivo: () => ambienteAtual,
+    obterAmbienteNFeAtivo: () => ambienteNFeAtual,
+    obterAmbienteCTeAtivo: () => ambienteCTeAtual,
   };
 
   function renderizarCertificado(cert) {
@@ -187,22 +191,56 @@
 
   async function carregarConfiguracoes() {
     try {
-      const [saude, cfg] = await Promise.all([
-        TelesysAPI.get("/api/saude"),
-        TelesysAPI.get("/api/configuracoes"),
-      ]);
-
+      const saude = await TelesysAPI.get("/api/saude");
       document.getElementById("versao-sistema").textContent = `v${saude.versao}`;
-      document.getElementById("caminho-banco").textContent = cfg.caminho_banco;
-      document.getElementById("select-ambiente").value = cfg.ambiente;
+      atualizarBadgeAmbiente(saude.ambiente);
 
-      aplicarTema(cfg.tema);
-      atualizarBadgeAmbiente(cfg.ambiente);
-      renderizarCertificado(cfg.certificado);
-      renderizarEmpresas(cfg.empresas);
-      renderizarBackups(cfg.backups);
+      const podeVerConfig =
+        !window.TelesysAuth ||
+        window.TelesysAuth.temPermissao("configuracoes") ||
+        window.TelesysAuth.temPermissao("painel");
 
-      window.dispatchEvent(new CustomEvent("telesys:pronto", { detail: { ambiente: cfg.ambiente } }));
+      if (podeVerConfig) {
+        const cfg = await TelesysAPI.get("/api/configuracoes");
+        document.getElementById("caminho-banco").textContent = cfg.caminho_banco;
+        document.getElementById("select-ambiente").value = cfg.ambiente;
+        const selAmbNfe = document.getElementById("select-ambiente-nfe");
+        if (selAmbNfe && cfg.ambiente_nfe) {
+          selAmbNfe.value = cfg.ambiente_nfe;
+          ambienteNFeAtual = cfg.ambiente_nfe;
+        }
+        const inputPastaNfe = document.getElementById("input-pasta-xml-nfe");
+        if (inputPastaNfe) inputPastaNfe.value = cfg.pasta_xml_nfe || "";
+        const selAmbCte = document.getElementById("select-ambiente-cte");
+        if (selAmbCte && cfg.ambiente_cte) {
+          selAmbCte.value = cfg.ambiente_cte;
+          ambienteCTeAtual = cfg.ambiente_cte;
+        }
+        const inputPastaCte = document.getElementById("input-pasta-xml-cte");
+        if (inputPastaCte) inputPastaCte.value = cfg.pasta_xml_cte || "";
+
+        const selUf = document.getElementById("select-uf-autor");
+        if (selUf && cfg.ufs_ibge) {
+          selUf.innerHTML = "";
+          Object.entries(cfg.ufs_ibge)
+            .sort((a, b) => a[1].localeCompare(b[1]))
+            .forEach(([cod, sigla]) => {
+              const opt = document.createElement("option");
+              opt.value = cod;
+              opt.textContent = `${sigla} (${cod})`;
+              selUf.appendChild(opt);
+            });
+          if (cfg.uf_autor) selUf.value = cfg.uf_autor;
+        }
+
+        aplicarTema(cfg.tema);
+        atualizarBadgeAmbiente(cfg.ambiente);
+        renderizarCertificado(cfg.certificado);
+        renderizarEmpresas(cfg.empresas);
+        renderizarBackups(cfg.backups);
+      }
+
+      window.dispatchEvent(new CustomEvent("telesys:pronto", { detail: { ambiente: ambienteAtual } }));
     } catch (err) {
       mostrarAlerta("alerta-global", `Erro ao carregar configurações: ${err.message}`, "erro");
     }
@@ -225,11 +263,25 @@
 
     document.getElementById("btn-salvar-ambiente").addEventListener("click", async () => {
       const ambiente = document.getElementById("select-ambiente").value;
+      const ambiente_nfe = document.getElementById("select-ambiente-nfe")?.value;
+      const ambiente_cte = document.getElementById("select-ambiente-cte")?.value;
+      const uf_autor = document.getElementById("select-uf-autor")?.value;
+      const pasta_xml_nfe = document.getElementById("input-pasta-xml-nfe")?.value ?? "";
+      const pasta_xml_cte = document.getElementById("input-pasta-xml-cte")?.value ?? "";
       try {
-        await TelesysAPI.postJson("/api/configuracoes/preferencias", { ambiente });
+        await TelesysAPI.postJson("/api/configuracoes/preferencias", {
+          ambiente,
+          ambiente_nfe,
+          ambiente_cte,
+          uf_autor,
+          pasta_xml_nfe,
+          pasta_xml_cte,
+        });
         atualizarBadgeAmbiente(ambiente);
-        mostrarAlerta("alerta-global", "Ambiente salvo com sucesso.", "sucesso");
-        window.dispatchEvent(new CustomEvent("telesys:ambiente-alterado", { detail: { ambiente } }));
+        if (ambiente_nfe) ambienteNFeAtual = ambiente_nfe;
+        if (ambiente_cte) ambienteCTeAtual = ambiente_cte;
+        mostrarAlerta("alerta-global", "Configurações de ambiente, UF e pastas ERP salvas com sucesso.", "sucesso");
+        window.dispatchEvent(new CustomEvent("telesys:ambiente-alterado", { detail: { ambiente, ambiente_nfe, ambiente_cte } }));
       } catch (err) {
         mostrarAlerta("alerta-global", err.message, "erro");
       }
@@ -352,6 +404,6 @@
       }
     });
 
-    carregarConfiguracoes();
+    window.addEventListener("telesys:login-ok", carregarConfiguracoes);
   });
 })();

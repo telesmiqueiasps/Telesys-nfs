@@ -23,6 +23,8 @@ a = Analysis(
         "uvicorn.lifespan",
         "uvicorn.lifespan.on",
         "keyring.backends.Windows",
+        "reportlab.graphics.barcode.code128",
+        "reportlab.graphics.barcode.common",
     ],
     hookspath=[],
     hooksconfig={},

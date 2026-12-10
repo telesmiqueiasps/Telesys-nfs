@@ -20,6 +20,35 @@ URLS_ADN = {
 
 AMBIENTES_VALIDOS = tuple(URLS_ADN.keys())
 
+# URLs oficiais do Ambiente Nacional da NF-e (modelo 55) — NT 2014.002 / NT 2020.001
+URLS_NFE_DIST = {
+    "producao": "https://www1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx",
+    "homologacao": "https://hom1.nfe.fazenda.gov.br/NFeDistribuicaoDFe/NFeDistribuicaoDFe.asmx",
+}
+
+URLS_NFE_EVENTO = {
+    "producao": "https://www.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+    "homologacao": "https://hom1.nfe.fazenda.gov.br/NFeRecepcaoEvento4/NFeRecepcaoEvento4.asmx",
+}
+
+AMBIENTES_NFE_VALIDOS = tuple(URLS_NFE_DIST.keys())
+
+# URLs oficiais do Ambiente Nacional do CT-e (modelo 57) — NT 2015.002 v1.05
+URLS_CTE_DIST = {
+    "producao": "https://www1.cte.fazenda.gov.br/CTeDistribuicaoDFe/CTeDistribuicaoDFe.asmx",
+    "homologacao": "https://hom1.cte.fazenda.gov.br/CTeDistribuicaoDFe/CTeDistribuicaoDFe.asmx",
+}
+
+AMBIENTES_CTE_VALIDOS = tuple(URLS_CTE_DIST.keys())
+
+# Tabela IBGE de UFs (cUFAutor)
+UFS_IBGE: dict[str, str] = {
+    "11": "RO", "12": "AC", "13": "AM", "14": "RR", "15": "PA", "16": "AP", "17": "TO",
+    "21": "MA", "22": "PI", "23": "CE", "24": "RN", "25": "PB", "26": "PE", "27": "AL",
+    "28": "SE", "29": "BA", "31": "MG", "32": "ES", "33": "RJ", "35": "SP", "41": "PR",
+    "42": "SC", "43": "RS", "50": "MS", "51": "MT", "52": "GO", "53": "DF",
+}
+
 # Dias de antecedência para alertar vencimento do certificado digital
 DIAS_ALERTA_CERTIFICADO = 30
 

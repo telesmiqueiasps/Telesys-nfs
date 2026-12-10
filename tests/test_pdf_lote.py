@@ -150,6 +150,7 @@ def test_api_pdf_lote_assincrono(tmp_path: Path) -> None:
         caminho_banco=banco,
         diretorio_backups=tmp_path / "backups",
         diretorio_certificados=tmp_path / "certs",
+        exigir_login_usuario=False,
     )
     client = TestClient(app)
     headers = {"X-Telesys-Token": token}

@@ -9,6 +9,43 @@
   <link rel="stylesheet" href="/static/css/estilos.css" />
 </head>
 <body>
+  <!-- ===================== TELA DE LOGIN ===================== -->
+  <div id="tela-login" class="tela-login">
+    <div class="login-caixa">
+      <div class="login-cabecalho">
+        <img src="/icons/logo.png" alt="Telesys" onerror="this.remove()" />
+        <div>
+          <h1>Telesys NFSe</h1>
+          <p class="resumo" style="margin-top: 2px;">Selecione seu usuário e digite a senha para acessar o sistema.</p>
+        </div>
+      </div>
+
+      <div id="alerta-login" class="alerta"></div>
+
+      <div id="grade-login-usuarios" class="grade-login-usuarios">
+        <div class="estado-tabela">Carregando usuários...</div>
+      </div>
+
+      <form id="form-login" class="login-form-box" style="display: none;">
+        <div class="campo" style="margin-bottom: 14px;">
+          <label id="label-senha-login" for="input-senha-login">Senha</label>
+          <input type="password" id="input-senha-login" placeholder="Digite sua senha" autocomplete="current-password" required />
+        </div>
+        <div class="acoes">
+          <button type="submit" id="btn-entrar-login" class="btn-primario btn-medio">Entrar</button>
+          <button type="button" id="btn-cancelar-login" class="link">Trocar usuário</button>
+        </div>
+      </form>
+
+      <div class="rodape-sistema" style="margin-top: 28px;">
+        <span>Telesys NFSe · Desenvolvido por Miquéias Teles</span>
+        <button type="button" id="btn-tema-login" class="link" style="padding: 0;">Mudar tema</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== APLICATIVO PRINCIPAL ===================== -->
+  <div id="app-principal" style="display: none;">
   <header class="cabecalho-topo">
     <div class="logo">
       <img src="/icons/logo.png" alt="Telesys" onerror="this.remove()" />
@@ -19,10 +56,13 @@
       <button type="button" class="on" aria-current="page" data-secao="notas">Notas</button>
       <button type="button" data-secao="sincronizacao">Sincronização</button>
       <button type="button" data-secao="configuracoes">Configurações</button>
+      <button type="button" data-secao="admin" id="nav-admin" style="display: none;">Admin</button>
     </nav>
     <div class="dir">
       <span><b id="badge-ambiente-topo">Produção restrita</b></span>
+      <span id="usuario-logado-topo"></span>
       <button type="button" id="btn-alternar-tema">Mudar tema</button>
+      <button type="button" id="btn-sair-sistema">Sair</button>
     </div>
   </header>
 
@@ -84,10 +124,27 @@
               <dd id="painel-ultima-sync">-</dd>
             </div>
             <div class="linha-def">
-              <dt>Documentos no banco</dt>
+              <dt>Documentos no banco (NFS-e)</dt>
               <dd id="painel-total-docs">-</dd>
             </div>
+            <div class="linha-def">
+              <dt>NF-e no ano (modelo 55)</dt>
+              <dd id="painel-nfe-resumo">-</dd>
+            </div>
+            <div class="linha-def">
+              <dt>Base de NF-e (ambiente NF-e)</dt>
+              <dd id="painel-nfe-base">-</dd>
+            </div>
+            <div class="linha-def">
+              <dt>CT-e no ano (modelo 57)</dt>
+              <dd id="painel-cte-resumo">-</dd>
+            </div>
+            <div class="linha-def">
+              <dt>Base de CT-e (ambiente CT-e)</dt>
+              <dd id="painel-cte-base">-</dd>
+            </div>
           </dl>
+          <div id="alerta-painel-retencao" class="alerta alerta-alerta" style="margin-top: 12px;"></div>
         </div>
       </div>
     </section>
@@ -110,12 +167,17 @@
       <!-- Folha da tabela e filtros -->
       <section class="folha">
         <div class="filtros">
+          <select id="f-tipo-doc" aria-label="Documento fiscal" style="font-weight: 700;">
+            <option value="NFSE">NFS-e (Serviço)</option>
+            <option value="NFE">NF-e (Produto 55)</option>
+            <option value="CTE">CT-e (Transporte 57)</option>
+          </select>
           <select id="f-visao" aria-label="Tipo de nota">
             <option value="recebidas">Recebidas</option>
             <option value="emitidas">Emitidas</option>
             <option value="todas">Todas</option>
           </select>
-          <input type="search" id="f-busca" placeholder="Buscar por prestador, CNPJ, número ou chave" aria-label="Buscar" />
+          <input type="search" id="f-busca" placeholder="Buscar por prestador/emitente, CNPJ, número ou chave" aria-label="Buscar" />
           <select id="f-situacao" aria-label="Situação">
             <option value="">Todas as situações</option>
             <option value="ATIVA">Ativas</option>
@@ -173,6 +235,50 @@
               </select>
             </div>
           </div>
+          <div id="filtros-cte-extra" class="grade-campos" style="display: none; margin-top: 10px;">
+            <div class="campo">
+              <label for="f-cte-papel">Papel da empresa</label>
+              <select id="f-cte-papel">
+                <option value="">Todos os papéis</option>
+                <option value="TOMADOR">Tomador</option>
+                <option value="DESTINATARIO">Destinatário</option>
+                <option value="REMETENTE">Remetente</option>
+                <option value="EXPEDIDOR">Expedidor</option>
+                <option value="RECEBEDOR">Recebedor</option>
+                <option value="TERCEIRO">Terceiro (autXML)</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-cte-tipo">Tipo do CT-e</label>
+              <select id="f-cte-tipo">
+                <option value="">Todos os tipos</option>
+                <option value="0">Normal</option>
+                <option value="1">Complemento</option>
+                <option value="2">Anulação</option>
+                <option value="3">Substituição</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-cte-modal">Modal</label>
+              <select id="f-cte-modal">
+                <option value="">Todos os modais</option>
+                <option value="01">Rodoviário</option>
+                <option value="02">Aéreo</option>
+                <option value="03">Aquaviário</option>
+                <option value="04">Ferroviário</option>
+                <option value="05">Dutoviário</option>
+                <option value="06">Multimodal</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="f-cte-uf-ini">UF Origem</label>
+              <input type="text" id="f-cte-uf-ini" maxlength="2" placeholder="Ex.: BA" />
+            </div>
+            <div class="campo">
+              <label for="f-cte-uf-fim">UF Destino</label>
+              <input type="text" id="f-cte-uf-fim" maxlength="2" placeholder="Ex.: PB" />
+            </div>
+          </div>
 
           <div class="barra-extras-filtros">
             <div class="acoes">
@@ -190,13 +296,13 @@
           <thead>
             <tr>
               <th style="width: 38px;"><input type="checkbox" id="chk-selecionar-pagina" aria-label="Selecionar todas da página" /></th>
-              <th class="ordenavel" data-ordem="competencia">Data</th>
+              <th class="ordenavel" data-ordem="competencia" id="th-col-data">Data</th>
               <th class="r ordenavel" data-ordem="numero">Número</th>
-              <th class="ordenavel" data-ordem="nome_prestador">Prestador</th>
-              <th class="ordenavel" data-ordem="municipio">Município</th>
-              <th class="r ordenavel" data-ordem="valor_iss">ISS (R$)</th>
-              <th class="r ordenavel" data-ordem="valor_retencoes">Retido (R$)</th>
-              <th class="r ordenavel" data-ordem="valor_liquido">Líquido (R$)</th>
+              <th class="ordenavel" data-ordem="nome_prestador" id="th-col-parte">Prestador</th>
+              <th class="ordenavel" data-ordem="municipio" id="th-col-local">Município</th>
+              <th class="r ordenavel" data-ordem="valor_iss" id="th-col-imp1">ISS (R$)</th>
+              <th class="r ordenavel" data-ordem="valor_retencoes" id="th-col-imp2">Retido (R$)</th>
+              <th class="r ordenavel" data-ordem="valor_liquido" id="th-col-total">Líquido (R$)</th>
               <th></th>
             </tr>
           </thead>
@@ -225,82 +331,297 @@
       <div class="topo">
         <div>
           <h1>Sincronização</h1>
-          <p id="sync-resumo-topo" class="resumo">Consulte os documentos fiscais do ADN de forma incremental por NSU.</p>
+          <p id="sync-resumo-topo" class="resumo">Consulte os documentos fiscais de serviço (ADN) ou produto (NF-e modelo 55).</p>
         </div>
         <div class="acoes">
+          <button type="button" id="tab-sync-nfse" class="btn-primario btn-medio">NFS-e (ADN)</button>
+          <button type="button" id="tab-sync-nfe" class="btn-secundario">NF-e (Modelo 55)</button>
+          <button type="button" id="tab-sync-cte" class="btn-secundario">CT-e (Modelo 57)</button>
+        </div>
+      </div>
+
+      <!-- SUB-PAINEL NFS-e -->
+      <div id="painel-sync-nfse">
+        <div id="alerta-sync" class="alerta"></div>
+
+        <div class="filtros" style="padding: 18px 0 8px;">
+          <select id="sync-select-cnpj" aria-label="Empresa para sincronizar" style="background: var(--folha); border: 1px solid var(--linha);">
+            <option value="TODOS">Todas as empresas ativas</option>
+          </select>
+          <button type="button" id="btn-sync-iniciar" class="btn-primario btn-medio">Iniciar / Retomar sincronização</button>
           <button type="button" id="btn-sync-interromper" class="btn-perigo" style="display: none;">Interromper</button>
-          <button type="button" id="btn-sync-iniciar" class="baixar">Iniciar / Retomar sincronização</button>
+          <span id="badge-sync-status" class="selo selo-info">Ocioso</span>
+          <button type="button" id="btn-sync-atualizar" class="link">Atualizar</button>
+        </div>
+
+        <div id="sync-progresso-box" class="progresso-faixa" style="display: none;">
+          <div id="sync-mensagem-live" style="font-weight: 600;">Preparando...</div>
+          <div class="progresso-trilha">
+            <div id="sync-progresso-barra" class="progresso-preenchimento indeterminado"></div>
+          </div>
+          <div class="metricas-linha">
+            <span>NSU atual: <b id="sync-nsu-atual">0</b></span>
+            <span>Lotes consultados: <b id="sync-lotes">0</b></span>
+            <span>Documentos baixados: <b id="sync-docs">0</b></span>
+            <span>Notas / Eventos: <b id="sync-notas-eventos">0 / 0</b></span>
+          </div>
+        </div>
+
+        <div class="bloco-secao">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Cursores de NSU por empresa (NFS-e)</h2>
+            <span id="sync-totais-banco" class="selo selo-info">0 DF-e · 0 notas · 0 eventos</span>
+          </div>
+          <section class="folha">
+            <table>
+              <thead>
+                <tr>
+                  <th>CNPJ</th>
+                  <th>Empresa</th>
+                  <th>Tipo</th>
+                  <th class="r">Último NSU</th>
+                  <th>Última sincronização</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-cursores">
+                <tr><td colspan="5" class="estado-tabela">Nenhuma empresa cadastrada.</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div class="bloco-secao">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Histórico de sincronizações (NFS-e)</h2>
+          </div>
+          <section class="folha">
+            <table>
+              <thead>
+                <tr>
+                  <th>Início</th>
+                  <th>Ambiente</th>
+                  <th>CNPJ</th>
+                  <th>NSU</th>
+                  <th>Docs / Notas / Ev.</th>
+                  <th>Status</th>
+                  <th>Mensagem</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-historico-sync">
+                <tr><td colspan="7" class="estado-tabela">Nenhuma sincronização executada ainda.</td></tr>
+              </tbody>
+            </table>
+          </section>
         </div>
       </div>
 
-      <div id="alerta-sync" class="alerta"></div>
+      <!-- SUB-PAINEL NF-e (MODELO 55) -->
+      <div id="painel-sync-nfe" style="display: none;">
+        <div id="alerta-sync-nfe" class="alerta"></div>
 
-      <div class="filtros" style="padding: 18px 0 8px;">
-        <select id="sync-select-cnpj" aria-label="Empresa para sincronizar" style="background: var(--folha); border: 1px solid var(--linha);">
-          <option value="TODOS">Todas as empresas ativas</option>
-        </select>
-        <span id="badge-sync-status" class="selo selo-info">Ocioso</span>
-        <button type="button" id="btn-sync-atualizar" class="link">Atualizar</button>
+        <!-- Importação segura da pasta do ERP principal -->
+        <div class="bloco-secao" style="margin-top: 20px;">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Importar XMLs da pasta do ERP principal (recomendado)</h2>
+            <span id="nfe-totais-banco" class="selo selo-info">0 NF-e · 0 completas · 0 resumos</span>
+          </div>
+          <p class="bloco-sub">Lê recursivamente a pasta configurada em Configurações (ex.: <code>\\50.13.5.241\tempus\NFe\NFe-XML\...</code>) sem consultar a SEFAZ e sem risco de bloqueio 656 no ERP principal.</p>
+          <section class="folha folha-pad">
+            <div class="grade-campos" style="margin-bottom: 12px;">
+              <div class="campo" style="grid-column: span 2;">
+                <label for="nfe-pasta-import">Pasta de XMLs NF-e (local ou rede)</label>
+                <input type="text" id="nfe-pasta-import" placeholder="\\50.13.5.241\tempus\NFe\NFe-XML\07424022000128" />
+              </div>
+              <div class="campo">
+                <label for="nfe-import-ano">Filtrar ano (opcional)</label>
+                <input type="number" id="nfe-import-ano" placeholder="Ex.: 2026" />
+              </div>
+              <div class="campo">
+                <label for="nfe-import-mes">Filtrar mês (1–12, opcional)</label>
+                <input type="number" min="1" max="12" id="nfe-import-mes" placeholder="Ex.: 12" />
+              </div>
+            </div>
+            <div class="acoes">
+              <button type="button" id="btn-nfe-importar-pasta" class="btn-primario btn-medio">Importar XMLs da pasta agora</button>
+              <button type="button" id="btn-nfe-limpar-base" class="btn-perigo">Limpar NF-e deste ambiente</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Consulta direta SEFAZ distNSU -->
+        <div class="bloco-secao">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Consulta direta na SEFAZ (distNSU)</h2>
+            <span id="badge-sync-nfe-status" class="selo selo-info">Ocioso</span>
+          </div>
+          <p class="bloco-sub">Use apenas quando nenhum outro ERP estiver consultando <code>distNSU</code> em produção para o mesmo CNPJ (ou livremente em Homologação). A trava de 1 hora (NT 2014.002) é persistida no banco.</p>
+
+          <div class="filtros" style="padding: 8px 0;">
+            <select id="sync-nfe-select-cnpj" aria-label="Empresa NF-e" style="background: var(--folha); border: 1px solid var(--linha);">
+              <option value="TODOS">Todas as empresas ativas</option>
+            </select>
+            <button type="button" id="btn-sync-nfe-iniciar" class="btn-secundario">Consultar SEFAZ (distNSU)</button>
+            <button type="button" id="btn-sync-nfe-interromper" class="btn-perigo" style="display: none;">Interromper</button>
+            <button type="button" id="btn-sync-nfe-atualizar" class="link">Atualizar</button>
+          </div>
+
+          <div id="sync-nfe-progresso-box" class="progresso-faixa" style="display: none;">
+            <div id="sync-nfe-mensagem-live" style="font-weight: 600;">Preparando...</div>
+            <div class="progresso-trilha">
+              <div id="sync-nfe-progresso-barra" class="progresso-preenchimento indeterminado"></div>
+            </div>
+            <div class="metricas-linha">
+              <span>NSU atual: <b id="sync-nfe-nsu-atual">0</b> / <b id="sync-nfe-max-nsu">0</b></span>
+              <span>Documentos: <b id="sync-nfe-docs">0</b></span>
+              <span>Último cStat: <b id="sync-nfe-cstat">-</b></span>
+            </div>
+          </div>
+
+          <section class="folha" style="margin-top: 12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>CNPJ</th>
+                  <th>Empresa</th>
+                  <th class="r">Último NSU</th>
+                  <th class="r">Max NSU</th>
+                  <th>Próxima consulta liberada</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-cursores-nfe">
+                <tr><td colspan="5" class="estado-tabela">Nenhuma empresa cadastrada.</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div class="bloco-secao">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Histórico NF-e (importações e consultas)</h2>
+          </div>
+          <section class="folha">
+            <table>
+              <thead>
+                <tr>
+                  <th>Início</th>
+                  <th>Ambiente</th>
+                  <th>NSU</th>
+                  <th>Docs / Notas / Ev.</th>
+                  <th>Status</th>
+                  <th>Mensagem</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-historico-nfe">
+                <tr><td colspan="6" class="estado-tabela">Nenhuma execução NF-e ainda.</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
       </div>
 
-      <div id="sync-progresso-box" class="progresso-faixa" style="display: none;">
-        <div id="sync-mensagem-live" style="font-weight: 600;">Preparando...</div>
-        <div class="progresso-trilha">
-          <div id="sync-progresso-barra" class="progresso-preenchimento indeterminado"></div>
-        </div>
-        <div class="metricas-linha">
-          <span>NSU atual: <b id="sync-nsu-atual">0</b></span>
-          <span>Lotes consultados: <b id="sync-lotes">0</b></span>
-          <span>Documentos baixados: <b id="sync-docs">0</b></span>
-          <span>Notas / Eventos: <b id="sync-notas-eventos">0 / 0</b></span>
-        </div>
-      </div>
+      <!-- SUB-PAINEL CT-e (MODELO 57) -->
+      <div id="painel-sync-cte" style="display: none;">
+        <div id="alerta-sync-cte" class="alerta"></div>
+        <div id="alerta-cte-60-dias" class="alerta alerta-alerta"></div>
 
-      <div class="bloco-secao">
-        <div class="bloco-cabecalho">
-          <h2 class="titulo-bloco">Cursores de NSU por empresa</h2>
-          <span id="sync-totais-banco" class="selo selo-info">0 DF-e · 0 notas · 0 eventos</span>
+        <!-- Importação segura da pasta do ERP principal -->
+        <div class="bloco-secao" style="margin-top: 20px;">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Importar XMLs de CT-e da pasta do ERP principal (recomendado)</h2>
+            <span id="cte-totais-banco" class="selo selo-info">0 CT-e · 0 eventos</span>
+          </div>
+          <p class="bloco-sub">Lê recursivamente a pasta configurada em Configurações (ex.: <code>\\50.13.5.241\tempus\NFe\CTe-XML\...</code>) em modo somente leitura, sem consultar a SEFAZ e sem risco de bloqueio 656 no ERP principal.</p>
+          <section class="folha folha-pad">
+            <div class="grade-campos" style="margin-bottom: 12px;">
+              <div class="campo" style="grid-column: span 2;">
+                <label for="cte-pasta-import">Pasta de XMLs CT-e (local ou rede)</label>
+                <input type="text" id="cte-pasta-import" placeholder="\\50.13.5.241\tempus\NFe\CTe-XML\07424022000128" />
+              </div>
+              <div class="campo">
+                <label for="cte-import-ano">Filtrar ano (opcional)</label>
+                <input type="number" id="cte-import-ano" placeholder="Ex.: 2026" />
+              </div>
+              <div class="campo">
+                <label for="cte-import-mes">Filtrar mês (1–12, opcional)</label>
+                <input type="number" min="1" max="12" id="cte-import-mes" placeholder="Ex.: 12" />
+              </div>
+            </div>
+            <div class="acoes">
+              <button type="button" id="btn-cte-importar-pasta" class="btn-primario btn-medio">Importar XMLs de CT-e agora</button>
+              <button type="button" id="btn-cte-limpar-base" class="btn-perigo">Limpar CT-e deste ambiente</button>
+            </div>
+          </section>
         </div>
-        <section class="folha">
-          <table>
-            <thead>
-              <tr>
-                <th>CNPJ</th>
-                <th>Empresa</th>
-                <th>Tipo</th>
-                <th class="r">Último NSU</th>
-                <th>Última sincronização</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-cursores">
-              <tr><td colspan="5" class="estado-tabela">Nenhuma empresa cadastrada.</td></tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
 
-      <div class="bloco-secao">
-        <div class="bloco-cabecalho">
-          <h2 class="titulo-bloco">Histórico de sincronizações</h2>
+        <!-- Consulta direta SEFAZ CTeDistribuicaoDFe -->
+        <div class="bloco-secao">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Consulta direta na SEFAZ (CTeDistribuicaoDFe / distNSU)</h2>
+            <span id="badge-sync-cte-status" class="selo selo-info">Ocioso</span>
+          </div>
+          <p class="bloco-sub">Os documentos ficam disponíveis no Ambiente Nacional por 3 meses (NT 2015.002). Use apenas quando nenhum outro ERP estiver consultando <code>distNSU</code> para o mesmo CNPJ.</p>
+
+          <div class="filtros" style="padding: 8px 0;">
+            <select id="sync-cte-select-cnpj" aria-label="Empresa CT-e" style="background: var(--folha); border: 1px solid var(--linha);">
+              <option value="TODOS">Todas as empresas ativas</option>
+            </select>
+            <button type="button" id="btn-sync-cte-iniciar" class="btn-secundario">Consultar SEFAZ (distNSU)</button>
+            <button type="button" id="btn-sync-cte-interromper" class="btn-perigo" style="display: none;">Interromper</button>
+            <button type="button" id="btn-sync-cte-atualizar" class="link">Atualizar</button>
+          </div>
+
+          <div id="sync-cte-progresso-box" class="progresso-faixa" style="display: none;">
+            <div id="sync-cte-mensagem-live" style="font-weight: 600;">Preparando...</div>
+            <div class="progresso-trilha">
+              <div id="sync-cte-progresso-barra" class="progresso-preenchimento indeterminado"></div>
+            </div>
+            <div class="metricas-linha">
+              <span>NSU atual: <b id="sync-cte-nsu-atual">0</b> / <b id="sync-cte-max-nsu">0</b></span>
+              <span>Documentos: <b id="sync-cte-docs">0</b></span>
+              <span>Último cStat: <b id="sync-cte-cstat">-</b></span>
+            </div>
+          </div>
+
+          <section class="folha" style="margin-top: 12px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>CNPJ</th>
+                  <th>Empresa</th>
+                  <th class="r">Último NSU</th>
+                  <th class="r">Max NSU</th>
+                  <th>Próxima consulta / Retenção</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-cursores-cte">
+                <tr><td colspan="5" class="estado-tabela">Nenhuma empresa cadastrada.</td></tr>
+              </tbody>
+            </table>
+          </section>
         </div>
-        <section class="folha">
-          <table>
-            <thead>
-              <tr>
-                <th>Início</th>
-                <th>Ambiente</th>
-                <th>CNPJ</th>
-                <th>NSU</th>
-                <th>Docs / Notas / Ev.</th>
-                <th>Status</th>
-                <th>Mensagem</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-historico-sync">
-              <tr><td colspan="7" class="estado-tabela">Nenhuma sincronização executada ainda.</td></tr>
-            </tbody>
-          </table>
-        </section>
+
+        <div class="bloco-secao">
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Histórico CT-e (importações e consultas)</h2>
+          </div>
+          <section class="folha">
+            <table>
+              <thead>
+                <tr>
+                  <th>Início</th>
+                  <th>Ambiente</th>
+                  <th>NSU</th>
+                  <th>Docs / CT-e / Ev.</th>
+                  <th>Status</th>
+                  <th>Mensagem</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-historico-cte">
+                <tr><td colspan="6" class="estado-tabela">Nenhuma execução CT-e ainda.</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -399,14 +720,44 @@
 
           <section class="folha folha-pad" style="margin-bottom: 24px;">
             <div class="campo" style="margin-bottom: 12px;">
-              <label for="select-ambiente">Ambiente ativo do ADN</label>
+              <label for="select-ambiente">Ambiente ativo NFS-e (ADN)</label>
               <select id="select-ambiente">
                 <option value="producao_restrita">Produção restrita (testes)</option>
                 <option value="producao">Produção (oficial)</option>
               </select>
             </div>
+            <div class="grade-campos" style="margin-bottom: 12px;">
+              <div class="campo">
+                <label for="select-ambiente-nfe">Ambiente ativo NF-e (mod. 55)</label>
+                <select id="select-ambiente-nfe">
+                  <option value="homologacao">Homologação (testes)</option>
+                  <option value="producao">Produção (oficial)</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="select-uf-autor">UF da empresa (cUFAutor)</label>
+                <select id="select-uf-autor"></select>
+              </div>
+            </div>
+            <div class="campo" style="margin-bottom: 12px;">
+              <label for="input-pasta-xml-nfe">Pasta de XMLs NF-e do ERP principal (local ou rede \\IP\...)</label>
+              <input type="text" id="input-pasta-xml-nfe" placeholder="Ex.: \\50.13.5.241\tempus\NFe\NFe-XML\07424022000128" />
+            </div>
+            <div class="grade-campos" style="margin-bottom: 12px;">
+              <div class="campo">
+                <label for="select-ambiente-cte">Ambiente ativo CT-e (mod. 57)</label>
+                <select id="select-ambiente-cte">
+                  <option value="homologacao">Homologação (testes)</option>
+                  <option value="producao">Produção (oficial)</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="input-pasta-xml-cte">Pasta de XMLs CT-e do ERP principal</label>
+                <input type="text" id="input-pasta-xml-cte" placeholder="Ex.: \\50.13.5.241\tempus\NFe\CTe-XML\07424022000128" />
+              </div>
+            </div>
             <div class="acoes">
-              <button type="button" id="btn-salvar-ambiente" class="btn-primario btn-medio">Salvar ambiente</button>
+              <button type="button" id="btn-salvar-ambiente" class="btn-primario btn-medio">Salvar configurações</button>
               <button type="button" id="btn-reprocessar-xmls" class="btn-secundario">Reprocessar XMLs</button>
             </div>
             <p class="bloco-sub" style="margin-top: 12px; margin-bottom: 0;">
@@ -437,11 +788,155 @@
       </div>
     </section>
 
+    <!-- ===================== SEÇÃO ADMIN (EXCLUSIVA PROPRIETÁRIO) ===================== -->
+    <section id="secao-admin" class="secao">
+      <div class="topo">
+        <div>
+          <h1>Admin</h1>
+          <p class="resumo">Área exclusiva do proprietário para gerenciar usuários, permissões e o ID validador desta instalação.</p>
+        </div>
+        <button type="button" id="btn-admin-testar-validador" class="baixar">Testar validação online</button>
+      </div>
+
+      <div id="alerta-admin" class="alerta"></div>
+
+      <div class="grade-editorial bloco-secao">
+        <!-- Coluna esquerda: Usuários e Permissões -->
+        <div>
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Novo usuário</h2>
+          </div>
+          <section class="folha folha-pad" style="margin-bottom: 24px;">
+            <form id="form-admin-novo-usuario">
+              <div class="grade-campos" style="margin-bottom: 12px;">
+                <div class="campo">
+                  <label for="adm-nome">Nome completo</label>
+                  <input type="text" id="adm-nome" placeholder="Ex.: Maria Silva" required />
+                </div>
+                <div class="campo">
+                  <label for="adm-login">Login</label>
+                  <input type="text" id="adm-login" placeholder="Ex.: maria" required />
+                </div>
+                <div class="campo">
+                  <label for="adm-senha">Senha inicial</label>
+                  <input type="password" id="adm-senha" placeholder="Mínimo 4 caracteres" required />
+                </div>
+              </div>
+              <div style="font-size: 13px; font-weight: 600; color: var(--suave);">Permissões de acesso</div>
+              <div class="grade-permissoes">
+                <label><input type="checkbox" name="perm" value="painel" checked /> Painel</label>
+                <label><input type="checkbox" name="perm" value="notas" checked /> Notas (NFS-e)</label>
+                <label><input type="checkbox" name="perm" value="nfe" checked /> NF-e e Manifestação</label>
+                <label><input type="checkbox" name="perm" value="pdf" checked /> Gerar PDF (DANFSe/DANFE)</label>
+                <label><input type="checkbox" name="perm" value="exportacao" checked /> Exportar Excel / ZIP</label>
+                <label><input type="checkbox" name="perm" value="sincronizacao" /> Sincronização ADN</label>
+                <label><input type="checkbox" name="perm" value="configuracoes" /> Configurações</label>
+              </div>
+              <div class="acoes">
+                <button type="submit" class="btn-primario btn-medio">Criar usuário</button>
+              </div>
+            </form>
+          </section>
+
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">Usuários cadastrados</h2>
+          </div>
+          <section class="folha">
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuário</th>
+                  <th>Permissões</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="tbody-admin-usuarios">
+                <tr><td colspan="4" class="estado-tabela">Carregando usuários...</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <!-- Coluna direita: ID Validador Online -->
+        <div>
+          <div class="bloco-cabecalho">
+            <h2 class="titulo-bloco">ID validador da instalação</h2>
+            <span id="badge-admin-validador" class="selo selo-info">Não testado</span>
+          </div>
+          <p class="bloco-sub">
+            Validado online em <code>mtsistemvalidador.netlify.app/clientes.json</code> a cada login dos usuários. O acesso do <b>admin</b> não depende desta validação.
+          </p>
+
+          <section class="folha folha-pad">
+            <form id="form-admin-validador">
+              <div class="campo" style="margin-bottom: 12px;">
+                <label for="adm-id-validador">ID validador (campo "id" do clientes.json)</label>
+                <input type="text" id="adm-id-validador" placeholder="Ex.: CLIENTETORTAFREIDAMIAOTELESYSNFSE" />
+              </div>
+              <div class="acoes">
+                <button type="submit" class="btn-primario btn-medio">Salvar e validar</button>
+              </div>
+            </form>
+            <div id="resultado-admin-validador" class="alerta" style="margin-bottom: 0;"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+
     <footer class="rodape-sistema">
       <span>Telesys NFSe · Desenvolvido por Miquéias Teles</span>
       <span id="versao-sistema">v0.1.0</span>
     </footer>
   </main>
+  </div>
+
+  <!-- ===================== MODAL EDITAR USUÁRIO (ADMIN) ===================== -->
+  <div id="modal-editar-usuario" class="modal-overlay">
+    <div class="modal-caixa estreita">
+      <div class="modal-cabecalho">
+        <div>
+          <h2 id="modal-editar-usuario-titulo">Editar usuário</h2>
+          <div id="modal-editar-usuario-sub" class="modal-sub">-</div>
+        </div>
+        <button type="button" id="btn-fechar-modal-usuario" class="link">Fechar</button>
+      </div>
+      <div class="modal-corpo">
+        <form id="form-editar-usuario">
+          <input type="hidden" id="edit-usr-id" />
+          <div class="grade-campos" style="margin-bottom: 12px;">
+            <div class="campo">
+              <label for="edit-usr-nome">Nome completo</label>
+              <input type="text" id="edit-usr-nome" required />
+            </div>
+            <div class="campo">
+              <label for="edit-usr-senha">Nova senha (opcional)</label>
+              <input type="password" id="edit-usr-senha" placeholder="Deixe vazio para manter" />
+            </div>
+          </div>
+          <label id="wrap-edit-usr-ativo" style="display: flex; align-items: center; gap: 8px; margin-bottom: 14px; cursor: pointer;">
+            <input type="checkbox" id="edit-usr-ativo" checked />
+            <span>Usuário ativo</span>
+          </label>
+          <div id="wrap-edit-usr-perms">
+            <div style="font-size: 13px; font-weight: 600; color: var(--suave);">Permissões</div>
+            <div class="grade-permissoes">
+              <label><input type="checkbox" name="edit_perm" value="painel" /> Painel</label>
+              <label><input type="checkbox" name="edit_perm" value="notas" /> Notas (NFS-e)</label>
+              <label><input type="checkbox" name="edit_perm" value="nfe" /> NF-e e Manifestação</label>
+              <label><input type="checkbox" name="edit_perm" value="pdf" /> Gerar PDF (DANFSe/DANFE)</label>
+              <label><input type="checkbox" name="edit_perm" value="exportacao" /> Exportar Excel / ZIP</label>
+              <label><input type="checkbox" name="edit_perm" value="sincronizacao" /> Sincronização ADN</label>
+              <label><input type="checkbox" name="edit_perm" value="configuracoes" /> Configurações</label>
+            </div>
+          </div>
+          <div class="acoes">
+            <button type="submit" class="btn-primario btn-medio">Salvar alterações</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <!-- ===================== MODAL PDF ÚNICO EM LOTE ===================== -->
   <div id="modal-lote-pdf" class="modal-overlay">
@@ -528,9 +1023,11 @@
   </div>
 
   <script src="/static/js/api.js"></script>
+  <script src="/static/js/auth.js"></script>
   <script src="/static/js/configuracoes.js"></script>
   <script src="/static/js/sincronizacao.js"></script>
   <script src="/static/js/notas.js"></script>
   <script src="/static/js/painel.js"></script>
+  <script src="/static/js/admin.js"></script>
 </body>
 </html>

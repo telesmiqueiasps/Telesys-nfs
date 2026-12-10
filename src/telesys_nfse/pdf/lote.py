@@ -203,7 +203,7 @@ def _desenhar_capa_resumo(
     def desenhar_rodape_capa(pagina_capa: int) -> None:
         c.setFillColor(colors.HexColor("#94a3b8"))
         c.setFont("Helvetica", 6.5)
-        c.drawString(x0, margem - 4, f"Telesys NFSe • Desenvolvido por {CREDITO_DESENVOLVEDOR}")
+        c.drawString(x0, margem - 4, "Telesys Tecnologia")
         c.drawRightString(x1, margem - 4, f"Resumo — Página {pagina_capa}")
 
     pagina_capa = 1

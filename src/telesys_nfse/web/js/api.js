@@ -5,6 +5,15 @@
 
 const TelesysAPI = (() => {
   let tokenSessao = null;
+  let tokenUsuario = null;
+
+  function definirTokenUsuario(token) {
+    tokenUsuario = token || null;
+  }
+
+  function limparTokenUsuario() {
+    tokenUsuario = null;
+  }
 
   async function inicializarToken() {
     if (tokenSessao) return tokenSessao;
@@ -45,6 +54,7 @@ const TelesysAPI = (() => {
     const token = await inicializarToken();
     const headers = new Headers(opcoes.headers || {});
     headers.set("X-Telesys-Token", token);
+    if (tokenUsuario) headers.set("X-Usuario-Token", tokenUsuario);
 
     const resposta = await fetch(caminho, {
       ...opcoes,
@@ -79,6 +89,7 @@ const TelesysAPI = (() => {
     const token = await inicializarToken();
     const headers = new Headers(opcoes.headers || {});
     headers.set("X-Telesys-Token", token);
+    if (tokenUsuario) headers.set("X-Usuario-Token", tokenUsuario);
 
     const resposta = await fetch(caminho, {
       method: opcoes.method || "GET",
@@ -128,10 +139,18 @@ const TelesysAPI = (() => {
 
   return {
     inicializarToken,
+    definirTokenUsuario,
+    limparTokenUsuario,
     get: (caminho) => requisitar(caminho, { method: "GET" }),
     postJson: (caminho, dados) =>
       requisitar(caminho, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dados),
+      }),
+    patchJson: (caminho, dados) =>
+      requisitar(caminho, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(dados),
       }),

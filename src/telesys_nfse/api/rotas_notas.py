@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 
-from telesys_nfse.api.dependencias import verificar_token_sessao
+from telesys_nfse.api.dependencias import exigir_permissao, verificar_token_sessao
 from telesys_nfse.banco.repositorios.config_repo import obter_todas_configuracoes
 from telesys_nfse.banco.repositorios.nota_repo import (
     FiltroNotas,
@@ -22,7 +22,7 @@ from telesys_nfse.config import AMBIENTES_VALIDOS
 router = APIRouter(
     prefix="/api/notas",
     tags=["notas"],
-    dependencies=[Depends(verificar_token_sessao)],
+    dependencies=[Depends(verificar_token_sessao), Depends(exigir_permissao("notas", "painel"))],
 )
 
 
@@ -198,7 +198,7 @@ def obter_todos_ids_do_filtro(
     return {"ids": ids, "total": len(ids)}
 
 
-@router.post("/reprocessar")
+@router.post("/reprocessar", dependencies=[Depends(exigir_permissao("configuracoes"))])
 def reprocessar_xmls(
     request: Request,
     ambiente: str | None = Query(default=None),

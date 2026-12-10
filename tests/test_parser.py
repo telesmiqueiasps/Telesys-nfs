@@ -225,6 +225,7 @@ def test_api_notas_filtros_totalizadores_e_selecionar_todas(tmp_path: Path) -> N
         caminho_banco=banco,
         diretorio_backups=tmp_path / "backups",
         diretorio_certificados=tmp_path / "certs",
+        exigir_login_usuario=False,
     )
     client = TestClient(app)
     headers = {"X-Telesys-Token": token}

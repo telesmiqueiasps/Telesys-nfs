@@ -37,6 +37,9 @@ backups/
 !tests/fixtures/*.xml
 !tests/fixtures/**/*.xml
 Docs/exemplos/*modelo*
+Docs/nfe/*real*
+Docs/nfe/Evento nf.pdf
+Docs/cte/*real*
 danfse_teste_*.pdf
 
 # Logs e arquivos temporários

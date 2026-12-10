@@ -64,6 +64,7 @@ def test_api_download_danfse_individual(tmp_path: Path) -> None:
         caminho_banco=banco,
         diretorio_backups=tmp_path / "backups",
         diretorio_certificados=tmp_path / "certs",
+        exigir_login_usuario=False,
     )
     client = TestClient(app)
     headers = {"X-Telesys-Token": token}

@@ -179,11 +179,16 @@ def iniciar_aplicacao() -> None:
         width=1280,
         height=800,
         min_size=(960, 620),
+        maximized=True,
     )
     ponte.vincular_janela(janela)
 
     def _ao_exibir() -> None:
         _aplicar_icone_janela_windows(janela, caminho_ico)
+        try:
+            janela.maximize()
+        except Exception:
+            pass
 
     janela.events.shown += _ao_exibir
 

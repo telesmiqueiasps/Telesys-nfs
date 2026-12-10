@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 
 from telesys_nfse.adn.sincronizador import GerenciadorSincronizacao
-from telesys_nfse.api.dependencias import verificar_token_sessao
+from telesys_nfse.api.dependencias import exigir_permissao, verificar_token_sessao
 from telesys_nfse.banco.repositorios.config_repo import obter_todas_configuracoes
 from telesys_nfse.banco.repositorios.empresa_repo import (
     formatar_cnpj,
@@ -35,7 +35,7 @@ class IniciarSyncPayload(BaseModel):
     cnpj_consulta: str | None = None
 
 
-@router.get("/status")
+@router.get("/status", dependencies=[Depends(exigir_permissao("sincronizacao", "painel"))])
 def obter_status_sincronizacao(
     request: Request,
     ambiente: str | None = Query(default=None),
@@ -79,7 +79,7 @@ def obter_status_sincronizacao(
     }
 
 
-@router.post("/iniciar")
+@router.post("/iniciar", dependencies=[Depends(exigir_permissao("sincronizacao"))])
 def iniciar_sincronizacao(payload: IniciarSyncPayload, request: Request) -> dict:
     caminho_banco: Path = request.app.state.caminho_banco
     cofre: CofreSenhas = request.app.state.cofre_senhas
@@ -134,7 +134,7 @@ def iniciar_sincronizacao(payload: IniciarSyncPayload, request: Request) -> dict
     return {"mensagem": "Sincronização iniciada.", "estado": estado}
 
 
-@router.post("/interromper")
+@router.post("/interromper", dependencies=[Depends(exigir_permissao("sincronizacao"))])
 def interromper_sincronizacao(request: Request) -> dict:
     gerenciador: GerenciadorSincronizacao = request.app.state.gerenciador_sync
     return gerenciador.solicitar_interrupcao()

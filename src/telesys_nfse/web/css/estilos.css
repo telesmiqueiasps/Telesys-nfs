@@ -122,9 +122,10 @@ nav.nav-principal button.on {
   color: #ffffff;
 }
 
-/* Container principal */
+/* Container principal responsivo em qualquer resolução */
 main {
-  max-width: 1360px;
+  width: 100%;
+  max-width: 1600px;
   margin: 0 auto;
   padding: 28px 32px 48px;
 }
@@ -843,4 +844,117 @@ input[type="checkbox"] {
     grid-template-columns: 1fr;
     gap: 2px;
   }
+}
+
+/* Tela de Login (editorial, cards clicáveis por usuário) */
+.tela-login {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+  background: var(--fundo);
+}
+
+.login-caixa {
+  width: 100%;
+  max-width: 660px;
+}
+
+.login-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.login-cabecalho img {
+  height: 44px;
+  width: auto;
+}
+
+.login-cabecalho h1 {
+  font-size: 32px;
+}
+
+.grade-login-usuarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  gap: 12px;
+  margin: 18px 0 20px;
+}
+
+.card-usuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.card-usuario:hover {
+  border-color: var(--sinal);
+}
+
+.card-usuario.selecionado {
+  border-color: var(--marca);
+  box-shadow: 0 0 0 2px var(--sinal);
+}
+
+.avatar-usuario {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--cabecalho);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.card-usuario.selecionado .avatar-usuario {
+  background: var(--marca);
+}
+
+.card-usuario-nome {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--tinta);
+  line-height: 1.25;
+}
+
+.card-usuario-login {
+  font-size: 12.5px;
+  color: var(--suave);
+}
+
+.login-form-box {
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  padding: 20px 22px;
+}
+
+.grade-permissoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 8px 14px;
+  margin: 10px 0 14px;
+}
+
+.grade-permissoes label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  color: var(--tinta);
+  cursor: pointer;
 }

@@ -102,7 +102,7 @@ def _gerar_pfx_teste(
 def test_migracoes_e_backup(tmp_path: Path) -> None:
     banco = tmp_path / "teste.db"
     aplicadas_1 = executar_migracoes(banco)
-    assert aplicadas_1 == [1]
+    assert aplicadas_1 == [1, 2, 3, 4]
 
     # Idempotência
     aplicadas_2 = executar_migracoes(banco)
@@ -224,6 +224,7 @@ def test_api_token_certificado_filiais_e_backup(tmp_path: Path) -> None:
         diretorio_backups=tmp_path / "backups",
         diretorio_certificados=tmp_path / "certs",
         cofre_senhas=cofre,  # type: ignore[arg-type]
+        exigir_login_usuario=False,
     )
     client = TestClient(app)
     headers = {"X-Telesys-Token": token}

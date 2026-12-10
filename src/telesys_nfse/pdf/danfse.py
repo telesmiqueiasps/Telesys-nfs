@@ -710,7 +710,7 @@ def desenhar_pagina_danfse(c: Canvas, dados: dict[str, Any]) -> None:
     # ================= CRÉDITO DISCRETO NO RODAPÉ =================
     c.setFillColor(colors.HexColor("#94a3b8"))
     c.setFont("Helvetica", 5.8)
-    c.drawRightString(x1, y_base - 8, f"Telesys NFSe • Desenvolvido por {CREDITO_DESENVOLVEDOR}")
+    c.drawRightString(x1, y_base - 8, "Telesys Tecnologia")
 
 
 def gerar_danfse_pdf_bytes(

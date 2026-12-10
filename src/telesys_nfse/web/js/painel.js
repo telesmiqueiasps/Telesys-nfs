@@ -92,11 +92,48 @@
   async function carregarPainel() {
     try {
       const amb = window.TelesysApp ? window.TelesysApp.obterAmbienteAtivo() : "producao_restrita";
-      const [resumo, cfg, sync] = await Promise.all([
+      const ambNFe = window.TelesysApp ? window.TelesysApp.obterAmbienteNFeAtivo() : "homologacao";
+      const ambCTe = window.TelesysApp ? window.TelesysApp.obterAmbienteCTeAtivo() : "homologacao";
+      const [resumo, cfg, sync, resumoNFe, resumoCTe] = await Promise.all([
         TelesysAPI.get(`/api/notas/resumo-anual?ambiente=${encodeURIComponent(amb)}&ano=${anoPainel}`),
         TelesysAPI.get("/api/configuracoes"),
         TelesysAPI.get(`/api/sincronizacao/status?ambiente=${encodeURIComponent(amb)}`),
+        TelesysAPI.get(`/api/nfe/painel/resumo?ambiente=${encodeURIComponent(ambNFe)}&ano=${anoPainel}`).catch(() => null),
+        TelesysAPI.get(`/api/cte/painel/resumo?ambiente=${encodeURIComponent(ambCTe)}&ano=${anoPainel}`).catch(() => null),
       ]);
+
+      const elNFeResumo = document.getElementById("painel-nfe-resumo");
+      const elNFeBase = document.getElementById("painel-nfe-base");
+      if (resumoNFe && elNFeResumo && elNFeBase) {
+        const totNFe = resumoNFe.total_anual || {};
+        const cNFe = resumoNFe.contadores || {};
+        elNFeResumo.textContent = `${totNFe.quantidade || 0} NF-e · ${formatarMoeda(totNFe.valor_total || 0)}`;
+        elNFeBase.textContent = `${cNFe.total_completas || 0} completas · ${cNFe.total_resumos || 0} só resumo (${
+          ambNFe === "producao" ? "Produção" : "Homologação"
+        })`;
+      }
+
+      const elCTeResumo = document.getElementById("painel-cte-resumo");
+      const elCTeBase = document.getElementById("painel-cte-base");
+      const elAlertaRet = document.getElementById("alerta-painel-retencao");
+      if (resumoCTe && elCTeResumo && elCTeBase) {
+        const totCTe = resumoCTe.total_anual || {};
+        const cCTe = resumoCTe.contadores || {};
+        elCTeResumo.textContent = `${totCTe.quantidade || 0} CT-e · ${formatarMoeda(totCTe.valor_prestacao || 0)}`;
+        elCTeBase.textContent = `${cCTe.total_notas || 0} CT-e · ${cCTe.total_eventos || 0} eventos (${
+          ambCTe === "producao" ? "Produção" : "Homologação"
+        })`;
+        if (elAlertaRet) {
+          if (resumoCTe.alerta_retencao_60_dias) {
+            elAlertaRet.className = "alerta visivel alerta-alerta";
+            elAlertaRet.textContent =
+              "Atenção: há mais de 60 dias desde a última sincronização de CT-e. O Ambiente Nacional mantém documentos por apenas 3 meses.";
+          } else {
+            elAlertaRet.className = "alerta";
+            elAlertaRet.textContent = "";
+          }
+        }
+      }
 
       const meses = resumo.meses || [];
       const totalNotas = meses.reduce((acc, m) => acc + m.quantidade, 0);

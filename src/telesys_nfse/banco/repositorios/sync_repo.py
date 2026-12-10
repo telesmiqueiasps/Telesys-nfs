@@ -50,7 +50,7 @@ def obter_cursor_nsu(
             """
             SELECT ambiente, cnpj_consulta, ultimo_nsu, max_nsu, ultima_sincronizacao
             FROM controle_nsu
-            WHERE ambiente = ? AND cnpj_consulta = ?
+            WHERE tipo_servico = 'NFSE' AND ambiente = ? AND cnpj_consulta = ?
             """,
             (ambiente, cnpj_consulta),
         ).fetchone()
@@ -77,7 +77,7 @@ def listar_cursores_nsu(
                 """
                 SELECT ambiente, cnpj_consulta, ultimo_nsu, max_nsu, ultima_sincronizacao
                 FROM controle_nsu
-                WHERE ambiente = ?
+                WHERE tipo_servico = 'NFSE' AND ambiente = ?
                 ORDER BY cnpj_consulta ASC
                 """,
                 (ambiente,),
@@ -87,6 +87,7 @@ def listar_cursores_nsu(
                 """
                 SELECT ambiente, cnpj_consulta, ultimo_nsu, max_nsu, ultima_sincronizacao
                 FROM controle_nsu
+                WHERE tipo_servico = 'NFSE'
                 ORDER BY ambiente ASC, cnpj_consulta ASC
                 """
             ).fetchall()
@@ -302,10 +303,10 @@ def gravar_lote_atomico(
             cur = conn.execute(
                 """
                 INSERT OR IGNORE INTO documentos_dfe (
-                    ambiente, cnpj_consulta, nsu, chave_acesso, tipo_documento,
+                    tipo_servico, ambiente, cnpj_consulta, nsu, chave_acesso, tipo_documento,
                     tipo_evento, xml_original, hash_xml, data_recebimento
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES ('NFSE', ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     ambiente,
@@ -326,7 +327,7 @@ def gravar_lote_atomico(
                 row_existente = conn.execute(
                     """
                     SELECT id FROM documentos_dfe
-                    WHERE ambiente = ? AND cnpj_consulta = ? AND nsu = ?
+                    WHERE tipo_servico = 'NFSE' AND ambiente = ? AND cnpj_consulta = ? AND nsu = ?
                     """,
                     (ambiente, cnpj_consulta, int(doc.nsu)),
                 ).fetchone()
@@ -407,9 +408,9 @@ def gravar_lote_atomico(
         # Atualiza cursor de NSU na mesma transação
         conn.execute(
             """
-            INSERT INTO controle_nsu (ambiente, cnpj_consulta, ultimo_nsu, max_nsu, ultima_sincronizacao)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(ambiente, cnpj_consulta) DO UPDATE SET
+            INSERT INTO controle_nsu (tipo_servico, ambiente, cnpj_consulta, ultimo_nsu, max_nsu, ultima_sincronizacao)
+            VALUES ('NFSE', ?, ?, ?, ?, ?)
+            ON CONFLICT(tipo_servico, ambiente, cnpj_consulta) DO UPDATE SET
                 ultimo_nsu = MAX(controle_nsu.ultimo_nsu, excluded.ultimo_nsu),
                 max_nsu = MAX(controle_nsu.max_nsu, excluded.max_nsu),
                 ultima_sincronizacao = excluded.ultima_sincronizacao
@@ -438,10 +439,10 @@ def iniciar_log_sincronizacao(
         cur = conn.execute(
             """
             INSERT INTO log_sincronizacao (
-                ambiente, cnpj_consulta, inicio_em, nsu_inicial, nsu_final,
+                tipo_servico, ambiente, cnpj_consulta, inicio_em, nsu_inicial, nsu_final,
                 documentos_baixados, notas_inseridas, eventos_processados, status, mensagem
             )
-            VALUES (?, ?, ?, ?, ?, 0, 0, 0, 'EM_ANDAMENTO', 'Sincronização iniciada.')
+            VALUES ('NFSE', ?, ?, ?, ?, ?, 0, 0, 0, 'EM_ANDAMENTO', 'Sincronização iniciada.')
             """,
             (ambiente, cnpj_consulta, agora, int(nsu_inicial), int(nsu_inicial)),
         )
@@ -499,6 +500,7 @@ def listar_historico_sincronizacao(
                    nsu_inicial, nsu_final, documentos_baixados,
                    notas_inseridas, eventos_processados, status, mensagem
             FROM log_sincronizacao
+            WHERE tipo_servico = 'NFSE'
             ORDER BY id DESC
             LIMIT ?
             """,
@@ -514,7 +516,7 @@ def obter_contadores_banco(
     """Retorna totais de documentos DF-e, notas e eventos armazenados no ambiente."""
     with obter_conexao(caminho_banco) as conn:
         total_dfe = conn.execute(
-            "SELECT COUNT(*) AS c FROM documentos_dfe WHERE ambiente = ?",
+            "SELECT COUNT(*) AS c FROM documentos_dfe WHERE tipo_servico = 'NFSE' AND ambiente = ?",
             (ambiente,),
         ).fetchone()["c"]
         total_notas = conn.execute(
@@ -547,7 +549,7 @@ def reprocessar_documentos_ambiente(
             """
             SELECT id, cnpj_consulta, nsu, chave_acesso, tipo_documento, tipo_evento, xml_original, data_recebimento
             FROM documentos_dfe
-            WHERE ambiente = ?
+            WHERE tipo_servico = 'NFSE' AND ambiente = ?
             ORDER BY id ASC
             """,
             (ambiente,),

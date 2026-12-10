@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
-from telesys_nfse.api.dependencias import verificar_token_sessao
+from telesys_nfse.api.dependencias import exigir_permissao, verificar_token_sessao
 from telesys_nfse.banco.repositorios.config_repo import obter_todas_configuracoes
 from telesys_nfse.banco.repositorios.empresa_repo import listar_empresas
 from telesys_nfse.exportacao.excel import gerar_excel_notas_bytes, sugerir_nome_excel
@@ -16,7 +16,7 @@ from telesys_nfse.exportacao.zip_xml import gerar_zip_xmls_bytes, sugerir_nome_z
 router = APIRouter(
     prefix="/api/exportacao",
     tags=["exportacao"],
-    dependencies=[Depends(verificar_token_sessao)],
+    dependencies=[Depends(verificar_token_sessao), Depends(exigir_permissao("exportacao"))],
 )
 
 
