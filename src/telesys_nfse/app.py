@@ -158,6 +158,7 @@ def iniciar_aplicacao() -> None:
         app,
         host="127.0.0.1",
         port=porta,
+        ws="none",
         log_level="warning",
         access_log=False,
     )
